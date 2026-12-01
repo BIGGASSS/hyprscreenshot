@@ -11,8 +11,12 @@
 #include <hyprutils/os/File.hpp>
 #include <hyprutils/string/String.hpp>
 
-constexpr std::string_view                  PICTURES_KEY = "XDG_PICTURES_DIR=";
-constexpr std::string_view                  HOME_PREFIX  = "$HOME";
+constexpr std::string_view PICTURES_KEY = "XDG_PICTURES_DIR=";
+constexpr std::string_view HOME_PREFIX  = "$HOME";
+constexpr std::string_view EXTENSION    = ".png";
+
+// file systems allow 255, this leaves some space for the extension and a number
+constexpr size_t                            MAX_NAME_LENGTH = 240;
 
 static std::optional<std::filesystem::path> envPath(const char* name) {
     const auto VALUE = std::getenv(name);
@@ -63,29 +67,45 @@ std::expected<std::filesystem::path, std::string> Output::defaultDirectory() {
     return PICTURES.value_or(*HOME / "Pictures") / "Screenshots";
 }
 
-static std::string currentTime() {
-    const auto NOW   = std::time(nullptr);
-    std::tm    local = {};
-    localtime_r(&NOW, &local);
+std::expected<std::string, std::string> Output::expandName(std::string_view pattern, std::time_t time) {
+    if (pattern.ends_with(EXTENSION))
+        pattern.remove_suffix(EXTENSION.size());
+
+    std::tm local = {};
+    localtime_r(&time, &local);
+
+    // it's 0 if it's too long, so it can't be empty
+    const auto  FORMAT = std::format("_{}", pattern);
+    std::string result(MAX_NAME_LENGTH + 2, '\0');
 
     // not std::chrono, it throws if there is no timezone database
-    std::string result(32, '\0');
-    result.resize(std::strftime(result.data(), result.size(), "%Y-%m-%d_%H-%M-%S", &local));
+    result.resize(std::strftime(result.data(), result.size(), FORMAT.c_str(), &local));
+
+    if (result.empty())
+        return std::unexpected("it's too long");
+
+    result.erase(0, 1);
+
+    if (result.empty())
+        return std::unexpected("it's empty");
+
+    if (result.contains('/'))
+        return std::unexpected("it can't have any slashes");
+
     return result;
 }
 
-std::expected<std::filesystem::path, std::string> Output::save(std::span<const uint8_t> data, const std::filesystem::path& directory) {
+std::expected<std::filesystem::path, std::string> Output::save(std::span<const uint8_t> data, const std::filesystem::path& directory, std::string_view name) {
     std::error_code ec;
     std::filesystem::create_directories(directory, ec);
     if (ec)
         return std::unexpected(std::format("couldn't create {}: {}", directory.string(), ec.message()));
 
-    const auto    NAME = currentTime();
-    auto          path = directory / std::format("{}.png", NAME);
+    auto          path = directory / std::format("{}{}", name, EXTENSION);
     std::ofstream file(path, std::ios::binary | std::ios::noreplace);
 
     for (size_t i = 1; !file && std::filesystem::exists(path, ec); ++i) {
-        path = directory / std::format("{}_{}.png", NAME, i);
+        path = directory / std::format("{}_{}{}", name, i, EXTENSION);
         file.clear();
         file.open(path, std::ios::binary | std::ios::noreplace);
     }
