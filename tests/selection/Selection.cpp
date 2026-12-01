@@ -178,3 +178,31 @@ TEST_F(CSelectionTest, clickOnAnEdgeDoesNothing) {
     drag({303, 350}, {303, 350});
     expectBox({100, 200, 200, 300});
 }
+
+TEST_F(CSelectionTest, moveBox) {
+    drag({100, 200}, {300, 500});
+    EXPECT_TRUE(m_selection.movableAt({200, 350}));
+    EXPECT_FALSE(m_selection.movableAt({300, 500}));
+    EXPECT_FALSE(m_selection.movableAt({400, 350}));
+
+    drag({200, 350}, {1950, 400});
+    expectBox({1850, 250, 200, 300});
+
+    drag({1900, 400}, {9000, -9000});
+    expectBox({3000, -200, 200, 300});
+}
+
+TEST_F(CSelectionTest, clickInsideDoesNothing) {
+    drag({100, 200}, {300, 500});
+
+    drag({200, 350}, {200, 350});
+    expectBox({100, 200, 200, 300});
+}
+
+TEST_F(CSelectionTest, wholeScreenCantBeMoved) {
+    drag({500, 500}, {500, 500});
+    EXPECT_FALSE(m_selection.movableAt({500, 500}));
+
+    drag({500, 500}, {600, 700});
+    expectBox({500, 500, 100, 200});
+}

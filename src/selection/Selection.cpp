@@ -64,8 +64,7 @@ static uint32_t edgeNear(double pos, double start, double end, eResizeEdge start
 }
 
 eResizeEdge CSelection::edgesAt(const Vector2D& pos) const {
-    // a whole screen has its edges where they can't be dragged outwards, so a drag there is a new box
-    if (!m_box || std::ranges::contains(m_screens, *m_box) || !m_box->copy().expand(HANDLE_SIZE).containsPoint(pos))
+    if (!m_box || wholeScreen() || !m_box->copy().expand(HANDLE_SIZE).containsPoint(pos))
         return HT_RESIZE_EDGE_NONE;
 
     const auto END = m_box->extent();
@@ -74,9 +73,24 @@ eResizeEdge CSelection::edgesAt(const Vector2D& pos) const {
                            edgeNear(pos.y, m_box->y, END.y, HT_RESIZE_EDGE_TOP, HT_RESIZE_EDGE_BOTTOM));
 }
 
+bool CSelection::movableAt(const Vector2D& pos) const {
+    return m_box && !wholeScreen() && edgesAt(pos) == HT_RESIZE_EDGE_NONE && m_box->containsPoint(pos);
+}
+
+// these can't be changed, otherwise there would be no space left to start a new box from
+bool CSelection::wholeScreen() const {
+    return m_box && std::ranges::contains(m_screens, *m_box);
+}
+
 void CSelection::press(const Vector2D& pos) {
     if (const auto EDGES = edgesAt(pos); EDGES != HT_RESIZE_EDGE_NONE) {
         startResize(pos, EDGES);
+        m_events.changed.emit();
+        return;
+    }
+
+    if (movableAt(pos)) {
+        m_drag = {.mode = DRAG_MOVE, .start = pos, .offset = m_box->pos() - pos};
         m_events.changed.emit();
         return;
     }
@@ -91,7 +105,10 @@ void CSelection::move(const Vector2D& pos) {
     if (!dragging())
         return;
 
-    resizeTo(pos);
+    if (m_drag.mode == DRAG_MOVE)
+        moveTo(pos);
+    else
+        resizeTo(pos);
 
     m_events.changed.emit();
 }
@@ -144,6 +161,14 @@ void CSelection::resizeTo(const Vector2D& pos) {
         resizeAxis(box.y, box.h, m_drag.anchor.y, pos.y + m_drag.offset.y, m_bounds.y, MAX.y);
 
     m_box = box;
+}
+
+void CSelection::moveTo(const Vector2D& pos) {
+    const auto TO  = pos + m_drag.offset;
+    const auto MAX = m_bounds.extent() - m_box->size();
+
+    m_box->x = std::clamp(TO.x, m_bounds.x, MAX.x);
+    m_box->y = std::clamp(TO.y, m_bounds.y, MAX.y);
 }
 
 void CSelection::selectScreenAt(const Vector2D& pos) {

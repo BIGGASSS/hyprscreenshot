@@ -28,9 +28,12 @@ class CSelection {
     // what a press there would resize
     Hyprtoolkit::eResizeEdge edgesAt(const Hyprutils::Math::Vector2D& pos) const;
 
-    void                     press(const Hyprutils::Math::Vector2D& pos);
-    void                     move(const Hyprutils::Math::Vector2D& pos);
-    void                     release();
+    // whether a press there would move the selection
+    bool movableAt(const Hyprutils::Math::Vector2D& pos) const;
+
+    void press(const Hyprutils::Math::Vector2D& pos);
+    void move(const Hyprutils::Math::Vector2D& pos);
+    void release();
 
     struct {
         Hyprutils::Signal::CSignalT<> changed;
@@ -42,9 +45,12 @@ class CSelection {
         // pressed, but it might still be a click
         DRAG_PENDING,
         DRAG_RESIZE,
+        DRAG_MOVE,
     };
 
     void                                 startResize(const Hyprutils::Math::Vector2D& pos, Hyprtoolkit::eResizeEdge edges);
+    void                                 moveTo(const Hyprutils::Math::Vector2D& pos);
+    bool                                 wholeScreen() const;
     void                                 resizeTo(const Hyprutils::Math::Vector2D& pos);
     void                                 selectScreenAt(const Hyprutils::Math::Vector2D& pos);
 

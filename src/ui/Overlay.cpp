@@ -92,8 +92,10 @@ void COverlay::initInput() {
 void COverlay::onMouseMove(const Vector2D& pos) {
     m_selection->move(pos);
 
-    if (!m_selection->dragging())
-        m_image->setPointerShape(shapeFor(m_selection->edgesAt(pos)));
+    if (m_selection->dragging())
+        return;
+
+    m_image->setPointerShape(m_selection->movableAt(pos) ? HT_POINTER_MOVE : shapeFor(m_selection->edgesAt(pos)));
 }
 
 bool COverlay::open() {
