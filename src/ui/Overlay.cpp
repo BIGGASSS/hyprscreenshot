@@ -159,6 +159,7 @@ bool COverlay::onShortcut(uint32_t key, bool shift) {
             else
                 m_annotations->undo();
             return true;
+        case XKB_KEY_y: m_annotations->redo(); return true;
         default: return false;
     }
 }
