@@ -9,6 +9,7 @@
   hyprtoolkit,
   hyprutils,
   libdrm,
+  libnotify,
   libpng,
   libxkbcommon,
   pixman,
@@ -42,7 +43,12 @@ stdenv.mkDerivation {
 
   postInstall = ''
     wrapProgram $out/bin/hyprscreenshot \
-      --suffix PATH : ${lib.makeBinPath [ wl-clipboard ]}
+      --suffix PATH : ${
+        lib.makeBinPath [
+          libnotify
+          wl-clipboard
+        ]
+      }
   '';
 
   meta = {

@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <format>
 #include <iterator>
 #include <print>
 
@@ -35,7 +36,7 @@ int CApp::run() {
 
     m_backend = IBackend::createWithData(data);
     if (!m_backend) {
-        g_logger->log(LOG_CRIT, "Failed creating a backend");
+        fail("Failed creating a backend");
         return 1;
     }
 
@@ -52,8 +53,7 @@ int CApp::run() {
 
 void CApp::onCaptured(const std::vector<SCapture>& captures) {
     if (captures.empty()) {
-        g_logger->log(LOG_CRIT, "Couldn't capture any outputs");
-        quit(1);
+        fail("Couldn't capture any outputs");
         return;
     }
 
@@ -71,8 +71,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         if (o->open())
             continue;
 
-        g_logger->log(LOG_CRIT, "Couldn't open a layer. Does your compositor support layer-shell?");
-        quit(1);
+        fail("Couldn't open a layer. Does your compositor support layer-shell?");
         return;
     }
 }
@@ -119,8 +118,7 @@ void CApp::finish(eToolbarAction action) {
 
     auto composed = Output::compose(*m_selection->box(), *m_captures);
     if (!composed) {
-        g_logger->log(LOG_CRIT, "Couldn't create an image: {}", composed.error());
-        quit(1);
+        fail(std::format("Couldn't create an image: {}", composed.error()));
         return;
     }
 
@@ -128,42 +126,65 @@ void CApp::finish(eToolbarAction action) {
 
     // encoding takes a while, and the layers are only gone after a dispatch
     m_backend->addIdle([this] { m_overlays.clear(); });
-    m_backend->addTimer(std::chrono::milliseconds(10),
-                        [this, action, composed = makeShared<Output::SComposition>(std::move(*composed))] { quit(output(action, composed->image, composed->scale) ? 0 : 1); });
+    m_backend->addTimer(std::chrono::milliseconds(10), [this, action, composed = makeShared<Output::SComposition>(std::move(*composed))] {
+        const auto RESULT = output(action, composed->image, composed->scale);
+        notify(RESULT);
+        quit(RESULT.errors.empty() ? 0 : 1);
+    });
 }
 
-bool CApp::output(eToolbarAction action, SPixelBuffer& image, double scale) {
+Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double scale) {
+    Output::SResult result;
+
+    const auto      ADD_ERROR = [&result](std::string&& error) {
+        g_logger->log(LOG_ERR, "{}", error);
+        result.errors.emplace_back(std::move(error));
+    };
+
     Output::decorate(image, m_options.decorations, scale);
     Output::unpremultiply(image);
 
     const auto PNG = Output::encodePNG(image);
     if (!PNG) {
-        g_logger->log(LOG_CRIT, "Couldn't encode the image: {}", PNG.error());
-        return false;
+        ADD_ERROR(std::format("Couldn't encode the image: {}", PNG.error()));
+        return result;
     }
 
-    bool success = true;
-
     if (action != TOOLBAR_ACTION_SAVE) {
-        if (const auto COPIED = Output::copyPNG(*PNG); !COPIED) {
-            g_logger->log(LOG_ERR, "Couldn't copy the image: {}", COPIED.error());
-            success = false;
-        }
+        if (const auto COPIED = Output::copyPNG(*PNG); COPIED)
+            result.copied = true;
+        else
+            ADD_ERROR(std::format("Couldn't copy the image: {}", COPIED.error()));
     }
 
     if (action != TOOLBAR_ACTION_COPY) {
         const auto DIRECTORY = m_options.outputDir ? *m_options.outputDir : Output::defaultDirectory();
         const auto SAVED     = DIRECTORY.and_then([&PNG](const auto& dir) { return Output::save(*PNG, dir); });
 
-        if (SAVED)
+        if (SAVED) {
             std::println("{}", SAVED->string());
-        else {
-            g_logger->log(LOG_ERR, "Couldn't save the image: {}", SAVED.error());
-            success = false;
-        }
+            result.saved = *SAVED;
+        } else
+            ADD_ERROR(std::format("Couldn't save the image: {}", SAVED.error()));
     }
 
-    return success;
+    return result;
+}
+
+void CApp::fail(const std::string& error) {
+    g_logger->log(LOG_CRIT, "{}", error);
+    notify({.errors = {error}});
+
+    if (m_backend)
+        quit(1);
+}
+
+void CApp::notify(const Output::SResult& result) {
+    if (!m_options.notify)
+        return;
+
+    if (const auto NOTIFIED = Output::notify(Output::notificationFor(result)); !NOTIFIED)
+        g_logger->log(LOG_WARN, "Couldn't notify: {}", NOTIFIED.error());
 }
 
 void CApp::quit(int exitCode) {

@@ -3,6 +3,7 @@
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 #include "../output/Decorations.hpp"
+#include "../output/Notification.hpp"
 #include "../ui/Toolbar.hpp"
 
 #include <filesystem>
@@ -24,6 +25,9 @@ struct SAppOptions {
     std::optional<std::filesystem::path> outputDir;
 
     Output::SDecorations                 decorations;
+
+    // about how it went
+    bool notify = false;
 };
 
 class CApp {
@@ -40,7 +44,9 @@ class CApp {
     void                      removeOverlay(WP<COverlay> overlay);
     void                      resetSelection();
     void                      finish(eToolbarAction action);
-    bool                      output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
+    Output::SResult           output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
+    void                      fail(const std::string& error);
+    void                      notify(const Output::SResult& result);
     void                      quit(int exitCode);
 
     SP<Hyprtoolkit::IBackend> m_backend;

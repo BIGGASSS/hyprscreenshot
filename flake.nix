@@ -79,6 +79,7 @@
               inputsFrom = [ pkgsFor.${system}.hyprscreenshot ];
               packages = with pkgsFor.${system}; [
                 clang-tools
+                libnotify
                 wl-clipboard
               ];
             };
