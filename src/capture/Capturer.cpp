@@ -11,7 +11,7 @@
 
 using namespace Hyprtoolkit;
 
-CCapturer::CCapturer(SP<IBackend> backend) : m_backend(backend) {
+CCapturer::CCapturer(SP<IBackend> backend, bool cursor) : m_backend(backend), m_cursor(cursor) {
     ;
 }
 
@@ -38,7 +38,7 @@ void CCapturer::addOutput(SP<IOutput> output) {
         return;
     }
 
-    const auto SESSION = m_backend->createScreencopySession(output);
+    const auto SESSION = m_backend->createScreencopySession(output, {.cursor = m_cursor});
     if (!SESSION) {
         g_logger->log(LOG_ERR, "Skipping output {}: can't create a screencopy session", output->port());
         return;

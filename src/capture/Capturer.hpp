@@ -25,7 +25,7 @@ struct SCapture {
 // captures every output once
 class CCapturer {
   public:
-    CCapturer(SP<Hyprtoolkit::IBackend> backend);
+    CCapturer(SP<Hyprtoolkit::IBackend> backend, bool cursor);
     ~CCapturer() = default;
 
     void start();
@@ -41,6 +41,7 @@ class CCapturer {
     void                                             emitDone();
 
     SP<Hyprtoolkit::IBackend>                        m_backend;
+    bool                                             m_cursor = false;
     std::vector<SP<Hyprtoolkit::IScreencopySession>> m_sessions;
     std::vector<SCapture>                            m_captures;
 };

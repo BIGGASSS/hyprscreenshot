@@ -41,7 +41,7 @@ int CApp::run() {
         return 1;
     }
 
-    m_capturer = makeUnique<CCapturer>(m_backend);
+    m_capturer = makeUnique<CCapturer>(m_backend, m_options.cursor);
     m_capturer->m_events.done.listenStatic([this](const std::vector<SCapture>& captures) { onCaptured(captures); });
 
     // not right away, it might fail right away

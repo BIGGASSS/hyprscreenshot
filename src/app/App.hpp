@@ -28,6 +28,9 @@ struct SAppOptions {
 
     // about how it went
     bool notify = false;
+
+    // whether the cursor is captured, too
+    bool cursor = false;
 };
 
 class CApp {

@@ -16,7 +16,8 @@ static bool registerOptions(CArgumentParser& parser) {
     return parser.registerBoolOption("verbose", "", "Enable more logging") &&
         parser.registerStringOption("output-dir", "o", "Where to save screenshots ($XDG_SCREENSHOTS_DIR or Pictures/Screenshots by default)") &&
         parser.registerStringOption("decorate", "d", "Decorate the image, e.g. \"round,shadow\" or \"round=12,shadow=12\". Sizes are in logical pixels") &&
-        parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
+        parser.registerBoolOption("cursor", "c", "Capture the cursor, too") && parser.registerBoolOption("notify", "n", "Send a notification about how it went") &&
+        parser.registerBoolOption("help", "h", "Show the help menu");
 }
 
 int main(int argc, const char** argv) {
@@ -59,5 +60,11 @@ int main(int argc, const char** argv) {
         outputDir = *RESOLVED;
     }
 
-    return CApp{{.outputDir = outputDir, .decorations = *DECORATIONS, .notify = parser.getBool("notify").value_or(false)}}.run();
+    return CApp{{
+                    .outputDir   = outputDir,
+                    .decorations = *DECORATIONS,
+                    .notify      = parser.getBool("notify").value_or(false),
+                    .cursor      = parser.getBool("cursor").value_or(false),
+                }}
+        .run();
 }
