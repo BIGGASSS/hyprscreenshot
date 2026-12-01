@@ -1,8 +1,12 @@
 #include "OS.hpp"
 
+#include "Memory.hpp"
+
+#include <cerrno>
 #include <cstdlib>
 #include <filesystem>
 #include <ranges>
+#include <system_error>
 
 #include <unistd.h>
 
@@ -18,4 +22,24 @@ bool OS::inPath(std::string_view binary) {
     }
 
     return false;
+}
+
+std::unexpected<std::string> OS::lastError(std::string_view what) {
+    return std::unexpected(std::string{what} + ": " + std::system_category().message(errno));
+}
+
+std::expected<void, std::string> OS::writeAll(int fd, std::span<const uint8_t> data) {
+    while (!data.empty()) {
+        const auto WRITTEN = write(fd, data.data(), data.size());
+
+        if (WRITTEN < 0 && errno == EINTR)
+            continue;
+
+        if (WRITTEN < 0)
+            return lastError("couldn't write");
+
+        data = data.subspan(sc<size_t>(WRITTEN));
+    }
+
+    return {};
 }

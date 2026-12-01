@@ -1,11 +1,6 @@
 #include "Clipboard.hpp"
 
-#include "../helpers/Memory.hpp"
 #include "../helpers/OS.hpp"
-
-#include <cerrno>
-#include <string_view>
-#include <system_error>
 
 #include <hyprutils/os/FileDescriptor.hpp>
 #include <hyprutils/os/Process.hpp>
@@ -15,11 +10,7 @@
 
 using namespace Hyprutils::OS;
 
-constexpr const char*               COPY_BINARY = "wl-copy";
-
-static std::unexpected<std::string> lastError(std::string_view what) {
-    return std::unexpected(std::string{what} + ": " + std::system_category().message(errno));
-}
+constexpr const char*            COPY_BINARY = "wl-copy";
 
 std::expected<void, std::string> Output::copyPNG(std::span<const uint8_t> data) {
     if (!OS::inPath(COPY_BINARY))
@@ -28,18 +19,13 @@ std::expected<void, std::string> Output::copyPNG(std::span<const uint8_t> data) 
     // not a pipe, we'd have to wait until it's read
     CFileDescriptor fd{memfd_create("hyprscreenshot", MFD_CLOEXEC)};
     if (!fd.isValid())
-        return lastError("couldn't create a memfd");
+        return OS::lastError("couldn't create a memfd");
 
-    while (!data.empty()) {
-        const auto WRITTEN = write(fd.get(), data.data(), data.size());
-        if (WRITTEN < 0)
-            return lastError("couldn't write to a memfd");
-
-        data = data.subspan(sc<size_t>(WRITTEN));
-    }
+    if (const auto WRITTEN = OS::writeAll(fd.get(), data); !WRITTEN)
+        return std::unexpected(WRITTEN.error());
 
     if (lseek(fd.get(), 0, SEEK_SET) < 0)
-        return lastError("couldn't seek a memfd");
+        return OS::lastError("couldn't seek a memfd");
 
     CProcess copy(COPY_BINARY, {"--type", "image/png"});
     copy.setStdinFD(fd.get());
