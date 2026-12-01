@@ -39,6 +39,7 @@ class COverlay {
 
   private:
     void initInput();
+    void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
 
     // to the layout of all outputs

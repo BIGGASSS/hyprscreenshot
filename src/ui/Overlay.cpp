@@ -13,6 +13,20 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
+static ePointerShape shapeFor(eResizeEdge edges) {
+    switch (edges) {
+        case HT_RESIZE_EDGE_TOP:
+        case HT_RESIZE_EDGE_BOTTOM: return HT_POINTER_RESIZE_NS;
+        case HT_RESIZE_EDGE_LEFT:
+        case HT_RESIZE_EDGE_RIGHT: return HT_POINTER_RESIZE_EW;
+        case HT_RESIZE_EDGE_TOP_LEFT:
+        case HT_RESIZE_EDGE_BOTTOM_RIGHT: return HT_POINTER_RESIZE_NWSE;
+        case HT_RESIZE_EDGE_TOP_RIGHT:
+        case HT_RESIZE_EDGE_BOTTOM_LEFT: return HT_POINTER_RESIZE_NESW;
+        default: return HT_POINTER_CROSSHAIR;
+    }
+}
+
 COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, const SCapture& capture) : m_selection(selection), m_capture(capture) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
@@ -69,10 +83,17 @@ void COverlay::initInput() {
             m_selection->release();
     });
 
-    m_image->setMouseMove([this](const Vector2D& local) { m_selection->move(toGlobal(local)); });
+    m_image->setMouseMove([this](const Vector2D& local) { onMouseMove(toGlobal(local)); });
 
     // the release might never reach us
     m_image->setMouseLeave([this] { m_selection->release(); });
+}
+
+void COverlay::onMouseMove(const Vector2D& pos) {
+    m_selection->move(pos);
+
+    if (!m_selection->dragging())
+        m_image->setPointerShape(shapeFor(m_selection->edgesAt(pos)));
 }
 
 bool COverlay::open() {

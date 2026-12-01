@@ -8,6 +8,10 @@
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Signal.hpp>
 
+namespace Hyprtoolkit {
+    enum eResizeEdge : uint32_t;
+}
+
 // what's selected, in the layout of all outputs. Can span more than one.
 class CSelection {
   public:
@@ -21,9 +25,12 @@ class CSelection {
     const std::optional<Hyprutils::Math::CBox>& box() const;
     bool                                        dragging() const;
 
-    void                                        press(const Hyprutils::Math::Vector2D& pos);
-    void                                        move(const Hyprutils::Math::Vector2D& pos);
-    void                                        release();
+    // what a press there would resize
+    Hyprtoolkit::eResizeEdge edgesAt(const Hyprutils::Math::Vector2D& pos) const;
+
+    void                     press(const Hyprutils::Math::Vector2D& pos);
+    void                     move(const Hyprutils::Math::Vector2D& pos);
+    void                     release();
 
     struct {
         Hyprutils::Signal::CSignalT<> changed;
@@ -37,6 +44,7 @@ class CSelection {
         DRAG_RESIZE,
     };
 
+    void                                 startResize(const Hyprutils::Math::Vector2D& pos, Hyprtoolkit::eResizeEdge edges);
     void                                 resizeTo(const Hyprutils::Math::Vector2D& pos);
     void                                 selectScreenAt(const Hyprutils::Math::Vector2D& pos);
 
@@ -50,5 +58,11 @@ class CSelection {
 
         // the corner that stays where it is
         Hyprutils::Math::Vector2D anchor;
+
+        // from the cursor to what it grabbed
+        Hyprutils::Math::Vector2D offset;
+
+        bool                      horizontal = true;
+        bool                      vertical   = true;
     } m_drag;
 };

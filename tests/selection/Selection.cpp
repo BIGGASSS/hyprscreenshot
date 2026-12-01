@@ -1,7 +1,12 @@
 #include "selection/Selection.hpp"
 
+// Window.hpp doesn't include this, but needs it
+#include <hyprtoolkit/core/CoreMacros.hpp>
+#include <hyprtoolkit/window/Window.hpp>
+
 #include <gtest/gtest.h>
 
+using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
 static const CBox LEFT_SCREEN  = {0, 100, 1920, 1080};
@@ -102,4 +107,74 @@ TEST_F(CSelectionTest, newScreensClearTheSelection) {
 
     EXPECT_FALSE(m_selection.dragging());
     EXPECT_FALSE(m_selection.box());
+}
+
+TEST_F(CSelectionTest, edgesAt) {
+    EXPECT_EQ(m_selection.edgesAt({100, 200}), HT_RESIZE_EDGE_NONE);
+
+    drag({100, 200}, {300, 500});
+
+    EXPECT_EQ(m_selection.edgesAt({100, 200}), HT_RESIZE_EDGE_TOP_LEFT);
+    EXPECT_EQ(m_selection.edgesAt({305, 195}), HT_RESIZE_EDGE_TOP_RIGHT);
+    EXPECT_EQ(m_selection.edgesAt({95, 495}), HT_RESIZE_EDGE_BOTTOM_LEFT);
+    EXPECT_EQ(m_selection.edgesAt({300, 500}), HT_RESIZE_EDGE_BOTTOM_RIGHT);
+    EXPECT_EQ(m_selection.edgesAt({200, 205}), HT_RESIZE_EDGE_TOP);
+    EXPECT_EQ(m_selection.edgesAt({200, 495}), HT_RESIZE_EDGE_BOTTOM);
+    EXPECT_EQ(m_selection.edgesAt({95, 350}), HT_RESIZE_EDGE_LEFT);
+    EXPECT_EQ(m_selection.edgesAt({305, 350}), HT_RESIZE_EDGE_RIGHT);
+    EXPECT_EQ(m_selection.edgesAt({200, 350}), HT_RESIZE_EDGE_NONE);
+
+    // in line with the edges, but not on them
+    EXPECT_EQ(m_selection.edgesAt({100, 800}), HT_RESIZE_EDGE_NONE);
+    EXPECT_EQ(m_selection.edgesAt({800, 200}), HT_RESIZE_EDGE_NONE);
+}
+
+TEST_F(CSelectionTest, tinyBoxHasBothEdges) {
+    drag({100, 200}, {106, 206});
+
+    EXPECT_EQ(m_selection.edgesAt({101, 201}), HT_RESIZE_EDGE_TOP_LEFT);
+    EXPECT_EQ(m_selection.edgesAt({105, 205}), HT_RESIZE_EDGE_BOTTOM_RIGHT);
+}
+
+TEST_F(CSelectionTest, wholeScreenCantBeResized) {
+    drag({500, 500}, {500, 500});
+    EXPECT_EQ(m_selection.edgesAt({1, 500}), HT_RESIZE_EDGE_NONE);
+
+    drag({2, 500}, {50, 550});
+    expectBox({2, 500, 48, 50});
+}
+
+TEST_F(CSelectionTest, resizeEdge) {
+    drag({100, 200}, {300, 500});
+
+    // keeps the distance to the cursor, and ignores the other axis
+    drag({303, 350}, {403, 900});
+    expectBox({100, 200, 300, 300});
+
+    drag({200, 198}, {900, 248});
+    expectBox({100, 250, 300, 250});
+}
+
+TEST_F(CSelectionTest, resizeCorner) {
+    drag({100, 200}, {300, 500});
+
+    drag({300, 500}, {2000, 600});
+    expectBox({100, 200, 1900, 400});
+
+    drag({100, 200}, {150, 100});
+    expectBox({150, 100, 1850, 500});
+}
+
+TEST_F(CSelectionTest, resizePastTheOtherEdgeFlips) {
+    drag({100, 200}, {300, 500});
+
+    drag({100, 350}, {400, 350});
+    expectBox({300, 200, 100, 300});
+}
+
+TEST_F(CSelectionTest, clickOnAnEdgeDoesNothing) {
+    drag({100, 200}, {300, 500});
+
+    drag({303, 350}, {303, 350});
+    expectBox({100, 200, 200, 300});
 }

@@ -3,10 +3,19 @@
 #include <algorithm>
 #include <cmath>
 
+#include <hyprutils/memory/Casts.hpp>
+
+// Window.hpp doesn't include this, but needs it
+#include <hyprtoolkit/core/CoreMacros.hpp>
+#include <hyprtoolkit/window/Window.hpp>
+
+using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
+using namespace Hyprutils::Memory;
 
 constexpr double DRAG_THRESHOLD = 5;
 constexpr double MIN_SIZE       = 1;
+constexpr double HANDLE_SIZE    = 8;
 
 static CBox      boundsOf(const std::vector<CBox>& boxes) {
     if (boxes.empty())
@@ -44,7 +53,34 @@ bool CSelection::dragging() const {
     return m_drag.mode != DRAG_NONE && m_drag.mode != DRAG_PENDING;
 }
 
+static uint32_t edgeNear(double pos, double start, double end, eResizeEdge startEdge, eResizeEdge endEdge) {
+    const auto TO_START = std::abs(pos - start);
+    const auto TO_END   = std::abs(pos - end);
+
+    if (std::min(TO_START, TO_END) > HANDLE_SIZE)
+        return HT_RESIZE_EDGE_NONE;
+
+    return TO_START < TO_END ? startEdge : endEdge;
+}
+
+eResizeEdge CSelection::edgesAt(const Vector2D& pos) const {
+    // a whole screen has its edges where they can't be dragged outwards, so a drag there is a new box
+    if (!m_box || std::ranges::contains(m_screens, *m_box) || !m_box->copy().expand(HANDLE_SIZE).containsPoint(pos))
+        return HT_RESIZE_EDGE_NONE;
+
+    const auto END = m_box->extent();
+
+    return sc<eResizeEdge>(edgeNear(pos.x, m_box->x, END.x, HT_RESIZE_EDGE_LEFT, HT_RESIZE_EDGE_RIGHT) |
+                           edgeNear(pos.y, m_box->y, END.y, HT_RESIZE_EDGE_TOP, HT_RESIZE_EDGE_BOTTOM));
+}
+
 void CSelection::press(const Vector2D& pos) {
+    if (const auto EDGES = edgesAt(pos); EDGES != HT_RESIZE_EDGE_NONE) {
+        startResize(pos, EDGES);
+        m_events.changed.emit();
+        return;
+    }
+
     m_drag = {.mode = DRAG_PENDING, .start = pos, .anchor = pos};
 }
 
@@ -72,6 +108,24 @@ void CSelection::release() {
     m_events.changed.emit();
 }
 
+void CSelection::startResize(const Vector2D& pos, eResizeEdge edges) {
+    const auto     START = m_box->pos();
+    const auto     END   = m_box->extent();
+    const bool     LEFT  = edges & HT_RESIZE_EDGE_LEFT;
+    const bool     TOP   = edges & HT_RESIZE_EDGE_TOP;
+
+    const Vector2D GRABBED = {LEFT ? START.x : END.x, TOP ? START.y : END.y};
+
+    m_drag = {
+        .mode       = DRAG_RESIZE,
+        .start      = pos,
+        .anchor     = {LEFT ? END.x : START.x, TOP ? END.y : START.y},
+        .offset     = GRABBED - pos,
+        .horizontal = LEFT || (edges & HT_RESIZE_EDGE_RIGHT),
+        .vertical   = TOP || (edges & HT_RESIZE_EDGE_BOTTOM),
+    };
+}
+
 // dragging past the anchor flips the box
 static void resizeAxis(double& pos, double& size, double anchor, double to, double min, double max) {
     to   = std::clamp(to, min, max);
@@ -83,8 +137,11 @@ void CSelection::resizeTo(const Vector2D& pos) {
     const auto MAX = m_bounds.extent();
     CBox       box = m_box.value_or({});
 
-    resizeAxis(box.x, box.w, m_drag.anchor.x, pos.x, m_bounds.x, MAX.x);
-    resizeAxis(box.y, box.h, m_drag.anchor.y, pos.y, m_bounds.y, MAX.y);
+    if (m_drag.horizontal)
+        resizeAxis(box.x, box.w, m_drag.anchor.x, pos.x + m_drag.offset.x, m_bounds.x, MAX.x);
+
+    if (m_drag.vertical)
+        resizeAxis(box.y, box.h, m_drag.anchor.y, pos.y + m_drag.offset.y, m_bounds.y, MAX.y);
 
     m_box = box;
 }
