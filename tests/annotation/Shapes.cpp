@@ -1,4 +1,5 @@
 #include "annotation/DrawTarget.hpp"
+#include "annotation/shapes/Arrow.hpp"
 #include "annotation/shapes/Ellipse.hpp"
 #include "annotation/shapes/Freehand.hpp"
 #include "annotation/shapes/Line.hpp"
@@ -115,4 +116,38 @@ TEST_F(CShapesTest, flatEllipseIsALine) {
 
     EXPECT_EQ(pixelAt(50, 50), (CPixel{255, 0, 0, 255}));
     EXPECT_EQ(pixelAt(50, 46)[3], 0);
+}
+
+TEST_F(CShapesTest, arrow) {
+    draw(drag<CArrow>(RED, {10, 50}, {80, 50}));
+
+    // the shaft
+    EXPECT_EQ(pixelAt(30, 50), (CPixel{255, 0, 0, 255}));
+    EXPECT_EQ(pixelAt(30, 45)[3], 0);
+
+    // the head gets narrower
+    EXPECT_EQ(pixelAt(61, 42)[3], 255);
+    EXPECT_EQ(pixelAt(61, 57)[3], 255);
+    EXPECT_EQ(pixelAt(75, 42)[3], 0);
+
+    // and ends at the tip
+    EXPECT_GT(pixelAt(79, 50)[3], 0);
+    EXPECT_EQ(pixelAt(81, 50)[3], 0);
+}
+
+TEST_F(CShapesTest, arrowsStayWithinTheirBounds) {
+    for (const auto& end : std::vector<Vector2D>{{50, 50}, {51, 50}, {45, 58}, {80, 70}, {50, 15}, {30, 80}}) {
+        const auto ARROW  = drag<CArrow>(RED, {50, 50}, end);
+        const auto BOUNDS = ARROW.bounds().expand(1);
+
+        std::ranges::fill(m_buffer.data, 0);
+        draw(ARROW);
+
+        for (size_t y = 0; y < 100; ++y) {
+            for (size_t x = 0; x < 100; ++x) {
+                const Vector2D POS = {x + 0.5, y + 0.5};
+                EXPECT_TRUE(pixelAt(x, y)[3] == 0 || BOUNDS.containsPoint(POS)) << end.x << " " << end.y << ": " << x << " " << y;
+            }
+        }
+    }
 }
