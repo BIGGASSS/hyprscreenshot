@@ -1,6 +1,7 @@
 #include "Overlay.hpp"
 #include "ColorBar.hpp"
 #include "SelectionView.hpp"
+#include "SizeLabel.hpp"
 #include "ToolsBar.hpp"
 
 #include "../annotation/Annotations.hpp"
@@ -74,8 +75,9 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_selectionView = makeUnique<CSelectionView>(backend, m_window->m_rootElement, m_capture.box);
     m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
 
-    m_toolsBar = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
-    m_colorBar = makeUnique<CColorBar>(backend, m_window->m_rootElement, m_tools);
+    m_toolsBar  = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
+    m_colorBar  = makeUnique<CColorBar>(backend, m_window->m_rootElement, m_tools);
+    m_sizeLabel = makeUnique<CSizeLabel>(backend, m_window->m_rootElement);
 
     initInput();
 
@@ -230,18 +232,27 @@ void COverlay::redrawAnnotations(const CBox& region) {
 
 void COverlay::updateBars() {
     std::vector<CBox> occupied;
-    placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, occupied);
-    placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, occupied);
 
-    if (m_tools->selected() == TOOL_PENCIL)
-        placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, occupied);
-    else
-        m_colorBar->bar().hide();
+    const bool        VISIBLE = m_selection->box() && !m_selection->dragging();
+
+    placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
+    placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
+    placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->selected() == TOOL_PENCIL, occupied);
+
+    updateSizeLabel(occupied);
 }
 
-void COverlay::placeBar(CFloatingBar& bar, UI::eToolbarSide side, std::vector<CBox>& occupied) {
-    const auto& SELECTED = m_selection->box();
-    const auto  BOX      = SELECTED && !m_selection->dragging() ? UI::placeToolbar(side, *SELECTED, m_selection->screens(), bar.size(), occupied) : std::nullopt;
+void COverlay::updateSizeLabel(std::vector<CBox>& occupied) {
+    const auto GEOMETRY = m_selection->box() ? Output::geometryOf(*m_selection->box(), *m_captures) : std::nullopt;
+
+    if (GEOMETRY)
+        m_sizeLabel->setSize(GEOMETRY->pixels.size());
+
+    placeBar(m_sizeLabel->bar(), UI::TOOLBAR_SIDE_TOP_LEFT, GEOMETRY.has_value(), occupied);
+}
+
+void COverlay::placeBar(CFloatingBar& bar, UI::eToolbarSide side, bool visible, std::vector<CBox>& occupied) {
+    const auto BOX = visible ? UI::placeToolbar(side, *m_selection->box(), m_selection->screens(), bar.size(), occupied) : std::nullopt;
 
     if (!BOX) {
         bar.hide();

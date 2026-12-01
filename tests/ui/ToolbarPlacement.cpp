@@ -9,6 +9,7 @@ using namespace Hyprutils::Math;
 static const CBox     LEFT_SCREEN  = {0, 0, 1000, 1000};
 static const CBox     RIGHT_SCREEN = {1000, 200, 1000, 500};
 static const Vector2D SIZE         = {200, 40};
+static const Vector2D LABEL_SIZE   = {80, 30};
 static const Vector2D TOOLS_SIZE   = {40, 70};
 
 static void           expectPlaced(const CBox& selection, const Vector2D& pos, UI::eToolbarSide side = UI::TOOLBAR_SIDE_BOTTOM, const Vector2D& size = SIZE,
@@ -82,9 +83,10 @@ TEST(ToolbarPlacement, spanningTopIsOnTheScreenWithTheTopCorner) {
 // places all of them, and checks that they're fine together
 static void expectNoOverlaps(const CBox& selection) {
     const std::vector<CBox>                                  SCREENS = {LEFT_SCREEN, RIGHT_SCREEN};
-    const std::vector<std::pair<UI::eToolbarSide, Vector2D>> BARS    = {{UI::TOOLBAR_SIDE_BOTTOM, SIZE}, {UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE}, {UI::TOOLBAR_SIDE_TOP, SIZE}};
+    const std::vector<std::pair<UI::eToolbarSide, Vector2D>> BARS    = {
+        {UI::TOOLBAR_SIDE_BOTTOM, SIZE}, {UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE}, {UI::TOOLBAR_SIDE_TOP, SIZE}, {UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE}};
 
-    std::vector<CBox>                                        placed;
+    std::vector<CBox> placed;
 
     for (const auto& [side, size] : BARS) {
         const auto BOX = UI::placeToolbar(side, selection, SCREENS, size, placed);
@@ -116,4 +118,18 @@ TEST(ToolbarPlacement, neverOverlapEachOther) {
 TEST(ToolbarPlacement, insideMovesToTheClosestFreeSpace) {
     // the colors on a whole screen, to the left of the tools
     expectPlaced(LEFT_SCREEN, {740, 10}, UI::TOOLBAR_SIDE_TOP, SIZE, {{950, 10, 40, 70}});
+}
+
+TEST(ToolbarPlacement, topLeft) {
+    expectPlaced({100, 100, 500, 500}, {100, 60}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
+
+    // inside
+    expectPlaced({100, 20, 500, 500}, {110, 30}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
+    expectPlaced(LEFT_SCREEN, {10, 10}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
+
+    // stays on the screen
+    expectPlaced({980, 100, 10, 500}, {920, 60}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
+
+    // on the screen with its corner
+    expectPlaced({500, 300, 1000, 100}, {500, 260}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
 }

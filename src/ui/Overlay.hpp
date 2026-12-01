@@ -26,6 +26,7 @@ class CAnnotations;
 class CColorBar;
 class CSelection;
 class CSelectionView;
+class CSizeLabel;
 class CTools;
 class CToolsBar;
 
@@ -64,9 +65,10 @@ class COverlay {
     void update();
     void redrawAnnotations(const Hyprutils::Math::CBox& region);
     void updateBars();
+    void updateSizeLabel(std::vector<Hyprutils::Math::CBox>& occupied);
 
-    // shows the bar if it fits on this screen, and adds it to what's occupied
-    void                       placeBar(CFloatingBar& bar, UI::eToolbarSide side, std::vector<Hyprutils::Math::CBox>& occupied);
+    // shows the bar if it's on this screen, and adds it to what's occupied
+    void                       placeBar(CFloatingBar& bar, UI::eToolbarSide side, bool visible, std::vector<Hyprutils::Math::CBox>& occupied);
     Hyprtoolkit::ePointerShape shapeAt(const Hyprutils::Math::Vector2D& pos) const;
 
     // to the layout of all outputs
@@ -85,6 +87,7 @@ class COverlay {
     UP<CToolbar>                    m_toolbar;
     UP<CToolsBar>                   m_toolsBar;
     UP<CColorBar>                   m_colorBar;
+    UP<CSizeLabel>                  m_sizeLabel;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener action;

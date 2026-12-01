@@ -24,7 +24,10 @@ class CFloatingBar {
     CFloatingBar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent, eDirection direction);
     ~CFloatingBar() = default;
 
-    void                      add(SP<Hyprtoolkit::IElement> element);
+    void add(SP<Hyprtoolkit::IElement> element);
+
+    // it's only there to be looked at
+    void                      setClickThrough();
 
     Hyprutils::Math::Vector2D size() const;
 

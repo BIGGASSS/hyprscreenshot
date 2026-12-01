@@ -8,11 +8,12 @@
 #include <hyprutils/math/Vector2D.hpp>
 
 namespace UI {
-    // where it is on the selection, always at its right end
+    // where it is on the selection. At its right end, if not said otherwise
     enum eToolbarSide : uint8_t {
         TOOLBAR_SIDE_BOTTOM = 0,
         TOOLBAR_SIDE_RIGHT,
         TOOLBAR_SIDE_TOP,
+        TOOLBAR_SIDE_TOP_LEFT,
     };
 
     // outside of the selection if there is space. Always within one screen, and if possible not on what's occupied.

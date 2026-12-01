@@ -47,6 +47,10 @@ void CFloatingBar::add(SP<IElement> element) {
     m_layout->addChild(element);
 }
 
+void CFloatingBar::setClickThrough() {
+    m_background->setReceivesMouse(false);
+}
+
 Vector2D CFloatingBar::size() const {
     return m_layout->measure() + Vector2D{PADDING, PADDING} * 2;
 }

@@ -17,6 +17,19 @@ static CBox      clampTo(CBox box, const CBox& screen) {
     return box;
 }
 
+static Vector2D cornerFor(UI::eToolbarSide side, const CBox& selection) {
+    const auto END = selection.extent();
+
+    switch (side) {
+        case UI::TOOLBAR_SIDE_BOTTOM: return END;
+        case UI::TOOLBAR_SIDE_RIGHT:
+        case UI::TOOLBAR_SIDE_TOP: return {END.x, selection.y};
+        case UI::TOOLBAR_SIDE_TOP_LEFT: return selection.pos();
+    }
+
+    return END;
+}
+
 static std::optional<CBox> screenFor(UI::eToolbarSide side, const CBox& selection, const std::vector<CBox>& screens) {
     std::vector<CBox> visible;
     std::ranges::copy_if(screens, std::back_inserter(visible), [&selection](const auto& s) { return !s.intersection(selection).empty(); });
@@ -25,8 +38,7 @@ static std::optional<CBox> screenFor(UI::eToolbarSide side, const CBox& selectio
         return std::nullopt;
 
     // the corner might not be on any
-    const auto END    = selection.extent();
-    const auto CORNER = side == UI::TOOLBAR_SIDE_BOTTOM ? END : Vector2D{END.x, selection.y};
+    const auto CORNER = cornerFor(side, selection);
 
     return *std::ranges::min_element(visible, {}, [&CORNER](const auto& s) { return s.closestPoint(CORNER).distanceSq(CORNER); });
 }
@@ -39,6 +51,7 @@ static std::vector<Vector2D> positionsOutside(UI::eToolbarSide side, const CBox&
         case UI::TOOLBAR_SIDE_BOTTOM: return {{END.x - size.x, END.y + GAP}, {END.x + GAP, END.y - size.y}};
         case UI::TOOLBAR_SIDE_RIGHT: return {{END.x + GAP, selection.y}};
         case UI::TOOLBAR_SIDE_TOP: return {{END.x - size.x, selection.y - GAP - size.y}};
+        case UI::TOOLBAR_SIDE_TOP_LEFT: return {{selection.x, selection.y - GAP - size.y}};
     }
 
     return {};
@@ -46,7 +59,7 @@ static std::vector<Vector2D> positionsOutside(UI::eToolbarSide side, const CBox&
 
 static Vector2D positionInside(UI::eToolbarSide side, const CBox& selection, const Vector2D& size) {
     const auto   END = selection.extent();
-    const double X   = END.x - size.x - GAP;
+    const double X   = side == UI::TOOLBAR_SIDE_TOP_LEFT ? selection.x + GAP : END.x - size.x - GAP;
 
     return {X, side == UI::TOOLBAR_SIDE_BOTTOM ? END.y - size.y - GAP : selection.y + GAP};
 }
