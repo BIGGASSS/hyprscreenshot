@@ -204,3 +204,47 @@ TEST_F(CSelectionTest, wholeScreenCantBeMoved) {
     drag({500, 500}, {600, 700});
     expectBox({500, 500, 100, 200});
 }
+
+TEST_F(CSelectionTest, cancelPutsBackThePreviousOne) {
+    const auto CANCEL_DRAG = [this](const Vector2D& from, const Vector2D& to) {
+        m_selection.press(from);
+        m_selection.move(to);
+        EXPECT_TRUE(m_selection.cancel());
+        EXPECT_FALSE(m_selection.dragging());
+
+        // still pressed
+        m_selection.move({700, 700});
+        m_selection.release();
+    };
+
+    // a new one, with nothing before
+    CANCEL_DRAG({100, 200}, {300, 500});
+    EXPECT_FALSE(m_selection.box());
+
+    drag({100, 200}, {300, 500});
+
+    // a new one, resizing, moving, and something that could be a click
+    CANCEL_DRAG({800, 800}, {900, 900});
+    expectBox({100, 200, 200, 300});
+    CANCEL_DRAG({300, 500}, {900, 900});
+    expectBox({100, 200, 200, 300});
+    CANCEL_DRAG({200, 350}, {900, 900});
+    expectBox({100, 200, 200, 300});
+    CANCEL_DRAG({800, 800}, {800, 800});
+    expectBox({100, 200, 200, 300});
+}
+
+TEST_F(CSelectionTest, cancelWithoutADragDoesNothing) {
+    drag({100, 200}, {300, 500});
+
+    EXPECT_FALSE(m_selection.cancel());
+    expectBox({100, 200, 200, 300});
+}
+
+TEST_F(CSelectionTest, clear) {
+    drag({100, 200}, {300, 500});
+
+    m_selection.clear();
+    EXPECT_FALSE(m_selection.box());
+    EXPECT_FALSE(m_selection.dragging());
+}

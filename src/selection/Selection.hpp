@@ -35,6 +35,11 @@ class CSelection {
     void move(const Hyprutils::Math::Vector2D& pos);
     void release();
 
+    // puts back what was selected before the press. Returns whether there was one
+    bool cancel();
+
+    void clear();
+
     struct {
         Hyprutils::Signal::CSignalT<> changed;
     } m_events;
@@ -70,5 +75,8 @@ class CSelection {
 
         bool                      horizontal = true;
         bool                      vertical   = true;
+
+        // what was selected before
+        std::optional<Hyprutils::Math::CBox> previous;
     } m_drag;
 };

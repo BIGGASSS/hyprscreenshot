@@ -33,10 +33,8 @@ static CBox      boundsOf(const std::vector<CBox>& boxes) {
 void CSelection::setScreens(std::vector<CBox>&& screens) {
     m_screens = std::move(screens);
     m_bounds  = boundsOf(m_screens);
-    m_drag    = {};
-    m_box.reset();
 
-    m_events.changed.emit();
+    clear();
 }
 
 const std::vector<CBox>& CSelection::screens() const {
@@ -88,12 +86,12 @@ void CSelection::press(const Vector2D& pos) {
     }
 
     if (movableAt(pos)) {
-        m_drag = {.mode = DRAG_MOVE, .start = pos, .offset = m_box->pos() - pos};
+        m_drag = {.mode = DRAG_MOVE, .start = pos, .offset = m_box->pos() - pos, .previous = m_box};
         m_events.changed.emit();
         return;
     }
 
-    m_drag = {.mode = DRAG_PENDING, .start = pos, .anchor = pos};
+    m_drag = {.mode = DRAG_PENDING, .start = pos, .anchor = pos, .previous = m_box};
 }
 
 void CSelection::move(const Vector2D& pos) {
@@ -123,6 +121,24 @@ void CSelection::release() {
     m_events.changed.emit();
 }
 
+bool CSelection::cancel() {
+    if (m_drag.mode == DRAG_NONE)
+        return false;
+
+    m_box  = m_drag.previous;
+    m_drag = {};
+
+    m_events.changed.emit();
+    return true;
+}
+
+void CSelection::clear() {
+    m_box.reset();
+    m_drag = {};
+
+    m_events.changed.emit();
+}
+
 void CSelection::startResize(const Vector2D& pos, eResizeEdge edges) {
     const auto     START = m_box->pos();
     const auto     END   = m_box->extent();
@@ -138,6 +154,7 @@ void CSelection::startResize(const Vector2D& pos, eResizeEdge edges) {
         .offset     = GRABBED - pos,
         .horizontal = LEFT || (edges & HT_RESIZE_EDGE_RIGHT),
         .vertical   = TOP || (edges & HT_RESIZE_EDGE_BOTTOM),
+        .previous   = m_box,
     };
 }
 
