@@ -1,10 +1,9 @@
 #include "Recognizer.hpp"
+#include "Scale.hpp"
 
 #include <utility>
 
 #include <sys/eventfd.h>
-
-using namespace Hyprtoolkit;
 
 OCR::CRecognizer::CRecognizer(UP<IEngine>&& engine) :
     m_engine(std::move(engine)), m_done(eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)), m_thread([this](std::stop_token stop) { run(stop); }) {
@@ -17,7 +16,7 @@ OCR::CRecognizer::~CRecognizer() {
     m_thread.join();
 }
 
-void OCR::CRecognizer::submit(SPixelBuffer&& image) {
+void OCR::CRecognizer::submit(SImage&& image) {
     {
         std::lock_guard lock(m_mutex);
         m_image = std::move(image);
@@ -44,7 +43,7 @@ void OCR::CRecognizer::run(std::stop_token stop) {
     const auto INIT = m_engine->init();
 
     while (true) {
-        SPixelBuffer image;
+        SImage image;
 
         {
             std::unique_lock lock(m_mutex);
@@ -54,7 +53,7 @@ void OCR::CRecognizer::run(std::stop_token stop) {
             image = *std::exchange(m_image, std::nullopt);
         }
 
-        auto result = INIT ? m_engine->recognize(image) : CResult{std::unexpected(INIT.error())};
+        auto result = INIT ? m_engine->recognize(scaleUp(std::move(image.pixels), image.scale)) : CResult{std::unexpected(INIT.error())};
 
         {
             std::lock_guard lock(m_mutex);

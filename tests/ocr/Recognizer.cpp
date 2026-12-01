@@ -59,7 +59,7 @@ TEST(Recognizer, recognizesOneAfterAnother) {
     EXPECT_FALSE(recognizer.take());
 
     for (int i = 1; i < 4; ++i) {
-        recognizer.submit({.size = {sc<double>(i), 1.0}});
+        recognizer.submit({.pixels = {.size = {sc<double>(i), 1.0}}, .scale = 2});
 
         ASSERT_TRUE(waitFor(recognizer));
         EXPECT_EQ(recognizer.take(), CResult{std::to_string(i)});
@@ -70,7 +70,7 @@ TEST(Recognizer, recognizesOneAfterAnother) {
 TEST(Recognizer, failedInit) {
     CRecognizer recognizer{makeUnique<CTestEngine>(std::make_shared<SEngineState>(), std::unexpected("no such language"))};
 
-    recognizer.submit({.size = {1, 1}});
+    recognizer.submit({.pixels = {.size = {1, 1}}, .scale = 2});
 
     ASSERT_TRUE(waitFor(recognizer));
     EXPECT_EQ(recognizer.take(), CResult{std::unexpected("no such language")});
@@ -81,7 +81,7 @@ TEST(Recognizer, isCancelledWhenDestroyed) {
 
     {
         CRecognizer recognizer{makeUnique<CTestEngine>(STATE)};
-        recognizer.submit({});
+        recognizer.submit({.scale = 2});
         STATE->recognizing.wait(false);
     }
 
