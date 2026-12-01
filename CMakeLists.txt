@@ -28,6 +28,7 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
     pixman-1
     libdrm
     xkbcommon
+    libpng
     hyprutils>=0.14.2
   )
 
