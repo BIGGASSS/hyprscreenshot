@@ -69,8 +69,8 @@ COverlay::~COverlay() {
 
 void COverlay::initInput() {
     m_listeners.key = m_window->m_events.keyboardKey.listen([this](const Input::SKeyboardKeyEvent& event) {
-        if (event.down && event.xkbKeysym == XKB_KEY_Escape)
-            m_events.cancelled.emit();
+        if (event.down)
+            onKey(event.xkbKeysym);
     });
 
     m_image->setReceivesMouse(true);
@@ -90,6 +90,18 @@ void COverlay::initInput() {
 
     // the release might never reach us
     m_image->setMouseLeave([this] { m_selection->release(); });
+}
+
+void COverlay::onKey(uint32_t keysym) {
+    switch (keysym) {
+        case XKB_KEY_Escape: m_events.cancelled.emit(); break;
+        case XKB_KEY_Return:
+        case XKB_KEY_KP_Enter:
+            if (m_selection->box() && !m_selection->dragging())
+                m_events.action.emit(TOOLBAR_ACTION_COPY_AND_SAVE);
+            break;
+        default: break;
+    }
 }
 
 void COverlay::onMouseMove(const Vector2D& pos) {

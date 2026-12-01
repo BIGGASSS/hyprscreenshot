@@ -43,6 +43,7 @@ class COverlay {
 
   private:
     void initInput();
+    void onKey(uint32_t keysym);
     void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
     void updateToolbar();
