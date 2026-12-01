@@ -5,8 +5,9 @@
 #include "ToolsBar.hpp"
 
 #include "../annotation/Annotations.hpp"
-#include "../annotation/Draw.hpp"
+#include "../annotation/DrawTarget.hpp"
 #include "../annotation/Tools.hpp"
+#include "../annotation/shapes/Freehand.hpp"
 #include "../output/Geometry.hpp"
 #include "../selection/Selection.hpp"
 
@@ -62,7 +63,7 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_canvas = CCanvasBuilder::begin()
                    ->draw([annotations, screen = m_capture.box](cairo_t* cairo, const CBox& region) {
                        cairo_translate(cairo, -screen.x, -screen.y);
-                       Annotation::draw(cairo, annotations->strokes(), region.copy().translate(screen.pos()), Annotation::CHANNELS_BGRA);
+                       annotations->draw({.cairo = cairo, .region = region.copy().translate(screen.pos()), .channels = CHANNELS_BGRA});
                    })
                    ->commence();
 
@@ -167,7 +168,7 @@ void COverlay::onArrow(const Vector2D& direction, bool resize) {
 
 void COverlay::onPress(const Vector2D& pos) {
     if (m_tools->selected() == TOOL_PENCIL)
-        m_annotations->begin(CTools::COLORS[m_tools->selectedColor()], STROKE_WIDTH, pos);
+        m_annotations->begin(makeUnique<CFreehand>(SAnnotationStyle{.color = CTools::COLORS[m_tools->selectedColor()], .width = STROKE_WIDTH}, pos), pos);
     else if (!startsNewSelection(pos) || !UI::isNextTo(pos, m_toolbars))
         m_selection->press(pos);
 }

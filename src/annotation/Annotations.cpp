@@ -1,44 +1,30 @@
 #include "Annotations.hpp"
+#include "Annotation.hpp"
+#include "DrawTarget.hpp"
 
-#include <algorithm>
-
-using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
 // a mouse can report a lot more than anyone can see
 constexpr double MIN_DISTANCE = 0.5;
 
-CBox             SStroke::bounds(size_t fromPoint) const {
-    Vector2D min = points.back();
-    Vector2D max = points.back();
+CAnnotations::CAnnotations()  = default;
+CAnnotations::~CAnnotations() = default;
 
-    for (size_t i = fromPoint; i < points.size(); ++i) {
-        min = {std::min(min.x, points[i].x), std::min(min.y, points[i].y)};
-        max = max.getComponentMax(points[i]);
-    }
+void CAnnotations::begin(UP<IAnnotation>&& annotation, const Vector2D& pos) {
+    const auto& ITEM = m_items.emplace_back(std::move(annotation));
+    m_drawing        = true;
+    m_pos            = pos;
 
-    return CBox{min, max - min}.expand(width / 2);
-}
-
-void CAnnotations::begin(const CHyprColor& color, double width, const Vector2D& pos) {
-    const auto& STROKE = m_strokes.emplace_back(SStroke{.color = color, .width = width, .points = {pos}});
-    m_drawing          = true;
-
-    m_events.changed.emit(STROKE.bounds());
+    m_events.changed.emit(ITEM->bounds());
 }
 
 void CAnnotations::move(const Vector2D& pos) {
-    if (!m_drawing)
+    if (!m_drawing || m_pos.distance(pos) < MIN_DISTANCE)
         return;
 
-    auto& stroke = m_strokes.back();
-    if (stroke.points.back().distance(pos) < MIN_DISTANCE)
-        return;
+    m_pos = pos;
 
-    stroke.points.emplace_back(pos);
-
-    // the last segment, and the one before because they're joined
-    m_events.changed.emit(stroke.bounds(stroke.points.size() - std::min<size_t>(stroke.points.size(), 3)));
+    m_events.changed.emit(m_items.back()->moveTo(pos));
 }
 
 void CAnnotations::end() {
@@ -53,8 +39,8 @@ bool CAnnotations::cancel() {
     if (!m_drawing)
         return false;
 
-    const auto BOUNDS = m_strokes.back().bounds();
-    m_strokes.pop_back();
+    const auto BOUNDS = m_items.back()->bounds();
+    m_items.pop_back();
     m_drawing = false;
 
     m_events.changed.emit(BOUNDS);
@@ -62,29 +48,40 @@ bool CAnnotations::cancel() {
 }
 
 void CAnnotations::undo() {
-    if (m_strokes.empty() || m_drawing)
+    if (m_items.empty() || m_drawing)
         return;
 
-    const auto& STROKE = m_undone.emplace_back(std::move(m_strokes.back()));
-    m_strokes.pop_back();
+    const auto& ITEM = m_undone.emplace_back(std::move(m_items.back()));
+    m_items.pop_back();
 
-    m_events.changed.emit(STROKE.bounds());
+    m_events.changed.emit(ITEM->bounds());
 }
 
 void CAnnotations::redo() {
     if (m_undone.empty() || m_drawing)
         return;
 
-    const auto& STROKE = m_strokes.emplace_back(std::move(m_undone.back()));
+    const auto& ITEM = m_items.emplace_back(std::move(m_undone.back()));
     m_undone.pop_back();
 
-    m_events.changed.emit(STROKE.bounds());
+    m_events.changed.emit(ITEM->bounds());
 }
 
 bool CAnnotations::drawing() const {
     return m_drawing;
 }
 
-const std::vector<SStroke>& CAnnotations::strokes() const {
-    return m_strokes;
+const std::vector<UP<IAnnotation>>& CAnnotations::items() const {
+    return m_items;
+}
+
+void CAnnotations::draw(const SDrawTarget& target) const {
+    for (const auto& item : m_items) {
+        if (!item->bounds().overlaps(target.region))
+            continue;
+
+        cairo_save(target.cairo);
+        item->draw(target);
+        cairo_restore(target.cairo);
+    }
 }

@@ -122,7 +122,7 @@ void CApp::finish(eToolbarAction action) {
         return;
     }
 
-    Output::annotate(*composed, m_annotations->strokes());
+    Output::annotate(*composed, *m_annotations);
 
     // encoding takes a while, and the layers are only gone after a dispatch
     m_backend->addIdle([this] { m_overlays.clear(); });

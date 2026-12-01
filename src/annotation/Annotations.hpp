@@ -1,41 +1,37 @@
 #pragma once
 
+#include "../helpers/Memory.hpp"
+
 #include <vector>
 
-#include <hyprtoolkit/palette/Color.hpp>
 #include <hyprutils/math/Box.hpp>
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Signal.hpp>
 
-struct SStroke {
-    Hyprtoolkit::CHyprColor color;
-    double                  width = 0;
-
-    // never empty, in the layout of all outputs
-    std::vector<Hyprutils::Math::Vector2D> points;
-
-    // everything that's drawn from a point on
-    Hyprutils::Math::CBox bounds(size_t fromPoint = 0) const;
-};
+class IAnnotation;
+struct SDrawTarget;
 
 // what was drawn onto the screens
 class CAnnotations {
   public:
-    CAnnotations()  = default;
-    ~CAnnotations() = default;
+    CAnnotations();
+    ~CAnnotations();
 
-    void begin(const Hyprtoolkit::CHyprColor& color, double width, const Hyprutils::Math::Vector2D& pos);
+    void begin(UP<IAnnotation>&& annotation, const Hyprutils::Math::Vector2D& pos);
     void move(const Hyprutils::Math::Vector2D& pos);
     void end();
 
     // drops what is being drawn. Returns whether there was anything
-    bool                        cancel();
+    bool                                cancel();
 
-    void                        undo();
-    void                        redo();
+    void                                undo();
+    void                                redo();
 
-    bool                        drawing() const;
-    const std::vector<SStroke>& strokes() const;
+    bool                                drawing() const;
+    const std::vector<UP<IAnnotation>>& items() const;
+
+    // only what's in the region
+    void draw(const SDrawTarget& target) const;
 
     struct {
         // what has to be drawn again
@@ -43,10 +39,13 @@ class CAnnotations {
     } m_events;
 
   private:
-    std::vector<SStroke> m_strokes;
+    std::vector<UP<IAnnotation>> m_items;
 
     // the last one is the first to come back
-    std::vector<SStroke> m_undone;
+    std::vector<UP<IAnnotation>> m_undone;
 
-    bool                 m_drawing = false;
+    bool                         m_drawing = false;
+
+    // where the cursor was last
+    Hyprutils::Math::Vector2D m_pos;
 };
