@@ -6,14 +6,34 @@
 #include <sys/eventfd.h>
 
 OCR::CRecognizer::CRecognizer(UP<IEngine>&& engine) :
-    m_engine(std::move(engine)), m_done(eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)), m_thread([this](std::stop_token stop) { run(stop); }) {
+    m_done(eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)), m_nextEngine(std::move(engine)), m_thread([this](std::stop_token stop) { run(stop); }) {
     ;
 }
 
 OCR::CRecognizer::~CRecognizer() {
     m_thread.request_stop();
-    m_engine->cancel();
+
+    {
+        std::lock_guard lock(m_mutex);
+        cancel();
+    }
+
     m_thread.join();
+}
+
+void OCR::CRecognizer::setEngine(UP<IEngine>&& engine) {
+    {
+        std::lock_guard lock(m_mutex);
+        cancel();
+        m_nextEngine = std::move(engine);
+    }
+
+    m_submitted.notify_one();
+}
+
+void OCR::CRecognizer::cancel() {
+    if (m_engine)
+        m_engine->cancel();
 }
 
 void OCR::CRecognizer::submit(SImage&& image) {
@@ -39,21 +59,37 @@ std::optional<OCR::CResult> OCR::CRecognizer::take() {
 }
 
 void OCR::CRecognizer::run(std::stop_token stop) {
-    // right away, so that it's ready once there is something
-    const auto INIT = m_engine->init();
+    std::expected<void, std::string> init = std::unexpected("no engine");
 
     while (true) {
-        SImage image;
+        std::optional<SImage> image;
+        UP<IEngine>           previous;
+        bool                  replaced = false;
 
         {
             std::unique_lock lock(m_mutex);
-            if (!m_submitted.wait(lock, stop, [this] { return m_image.has_value(); }) || stop.stop_requested())
+            if (!m_submitted.wait(lock, stop, [this] { return m_image || m_nextEngine; }) || stop.stop_requested())
                 return;
 
-            image = *std::exchange(m_image, std::nullopt);
+            if (m_nextEngine) {
+                previous = std::exchange(m_engine, std::move(*m_nextEngine));
+                m_nextEngine.reset();
+                replaced = true;
+            }
+
+            image = std::exchange(m_image, std::nullopt);
         }
 
-        auto result = INIT ? m_engine->recognize(scaleUp(std::move(image.pixels), image.scale)) : CResult{std::unexpected(INIT.error())};
+        // right away, so that it's ready once there is something
+        if (replaced) {
+            previous.reset();
+            init = m_engine ? m_engine->init() : std::unexpected("no engine");
+        }
+
+        if (!image)
+            continue;
+
+        auto result = init ? m_engine->recognize(scaleUp(std::move(image->pixels), image->scale)) : CResult{std::unexpected(init.error())};
 
         {
             std::lock_guard lock(m_mutex);

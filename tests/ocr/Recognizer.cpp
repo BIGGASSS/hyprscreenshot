@@ -87,3 +87,50 @@ TEST(Recognizer, isCancelledWhenDestroyed) {
 
     EXPECT_TRUE(STATE->cancelled);
 }
+
+TEST(Recognizer, replacingTheEngineCancelsIt) {
+    const auto  STATE = std::make_shared<SEngineState>();
+    CRecognizer recognizer{makeUnique<CTestEngine>(STATE)};
+
+    recognizer.submit({.scale = 2});
+    STATE->recognizing.wait(false);
+
+    recognizer.setEngine(makeUnique<CTestEngine>(std::make_shared<SEngineState>()));
+
+    ASSERT_TRUE(waitFor(recognizer));
+    EXPECT_EQ(recognizer.take(), CResult{std::unexpected("cancelled")});
+
+    recognizer.submit({.pixels = {.size = {1, 1}}, .scale = 2});
+
+    ASSERT_TRUE(waitFor(recognizer));
+    EXPECT_EQ(recognizer.take(), CResult{"1"});
+}
+
+TEST(Recognizer, replacingAnEngineThatFailed) {
+    CRecognizer recognizer{makeUnique<CTestEngine>(std::make_shared<SEngineState>(), std::unexpected("no such language"))};
+
+    recognizer.submit({.pixels = {.size = {1, 1}}, .scale = 2});
+    ASSERT_TRUE(waitFor(recognizer));
+    EXPECT_FALSE(*recognizer.take());
+
+    recognizer.setEngine(makeUnique<CTestEngine>(std::make_shared<SEngineState>()));
+
+    recognizer.submit({.pixels = {.size = {1, 1}}, .scale = 2});
+    ASSERT_TRUE(waitFor(recognizer));
+    EXPECT_EQ(recognizer.take(), CResult{"1"});
+}
+
+TEST(Recognizer, withoutAnEngine) {
+    CRecognizer recognizer{nullptr};
+
+    recognizer.setEngine(makeUnique<CTestEngine>(std::make_shared<SEngineState>()));
+    recognizer.submit({.pixels = {.size = {1, 1}}, .scale = 2});
+    ASSERT_TRUE(waitFor(recognizer));
+    EXPECT_EQ(recognizer.take(), CResult{"1"});
+
+    // still has to be done, whoever submitted it waits for that
+    recognizer.setEngine(nullptr);
+    recognizer.submit({.pixels = {.size = {1, 1}}, .scale = 2});
+    ASSERT_TRUE(waitFor(recognizer));
+    EXPECT_FALSE(*recognizer.take());
+}
