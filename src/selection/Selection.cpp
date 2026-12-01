@@ -1,5 +1,7 @@
 #include "Selection.hpp"
 
+#include "../helpers/Bounds.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -15,22 +17,7 @@ constexpr double DRAG_THRESHOLD = 5;
 constexpr double MIN_SIZE       = 1;
 constexpr double HANDLE_SIZE    = 8;
 
-static CBox      boundsOf(const std::vector<CBox>& boxes) {
-    if (boxes.empty())
-        return {};
-
-    Vector2D min = boxes.front().pos();
-    Vector2D max = boxes.front().extent();
-
-    for (const auto& b : boxes) {
-        min = {std::min(min.x, b.x), std::min(min.y, b.y)};
-        max = max.getComponentMax(b.extent());
-    }
-
-    return {min, max - min};
-}
-
-void CSelection::setScreens(std::vector<CBox>&& screens) {
+void             CSelection::setScreens(std::vector<CBox>&& screens) {
     m_screens = std::move(screens);
     m_bounds  = boundsOf(m_screens);
     m_cursor.reset();
