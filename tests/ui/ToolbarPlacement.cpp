@@ -16,6 +16,7 @@ static const Vector2D TOOLS_SIZE   = {40, 70};
 static const Vector2D ALL_TOOLS_SIZE = {42, 330};
 static const Vector2D STYLE_SIZE     = {330, 42};
 static const Vector2D TEXT_SIZE      = {300, 200};
+static const Vector2D BUTTON_SIZE    = {42, 42};
 
 static void           expectPlaced(const CBox& selection, const Vector2D& pos, UI::eToolbarSide side = UI::TOOLBAR_SIDE_BOTTOM, const Vector2D& size = SIZE,
                                    const std::vector<CBox>& occupied = {}) {
@@ -91,7 +92,10 @@ static void expectNoOverlaps(const CBox& selection) {
     const std::vector<std::pair<UI::eToolbarSide, Vector2D>> BARS    = {
         {UI::TOOLBAR_SIDE_BOTTOM, SIZE}, {UI::TOOLBAR_SIDE_RIGHT, ALL_TOOLS_SIZE}, {UI::TOOLBAR_SIDE_TOP, STYLE_SIZE}, {UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE}};
 
-    std::vector<CBox> placed;
+    const auto CORNER = UI::placeInCorner(selection, SCREENS, BUTTON_SIZE);
+    ASSERT_TRUE(CORNER);
+
+    std::vector<CBox> placed = {*CORNER};
 
     for (const auto& [side, size] : BARS) {
         const auto BOX = UI::placeToolbar(side, selection, SCREENS, size, placed);
@@ -184,6 +188,24 @@ TEST(ToolbarPlacement, outsideWithoutSpace) {
 
     // only there if it would be on the tools
     expectOutside({100, 0, 590, 1000}, std::nullopt, {{700, 0, 42, 1000}});
+}
+
+static void expectInCorner(const CBox& selection, const Vector2D& pos) {
+    const auto BOX = UI::placeInCorner(selection, {LEFT_SCREEN, RIGHT_SCREEN}, BUTTON_SIZE);
+
+    ASSERT_TRUE(BOX);
+    EXPECT_EQ(*BOX, (CBox{pos, BUTTON_SIZE})) << BOX->x << " " << BOX->y;
+}
+
+TEST(ToolbarPlacement, inCorner) {
+    expectInCorner({100, 100, 50, 50}, {948, 948});
+    expectInCorner(LEFT_SCREEN, {948, 948});
+    expectInCorner(RIGHT_SCREEN, {1948, 648});
+
+    // on the screen with its end
+    expectInCorner({500, 300, 1000, 100}, {1948, 648});
+
+    EXPECT_FALSE(UI::placeInCorner({1500, 800, 100, 100}, {LEFT_SCREEN, RIGHT_SCREEN}, BUTTON_SIZE));
 }
 
 TEST(ToolbarPlacement, isNextTo) {

@@ -34,6 +34,7 @@ class CStyleBar;
 class COCRBox;
 class CSelection;
 class CSelectionView;
+class CSettingsButton;
 class CSizeLabel;
 class CTools;
 class CToolsBar;
@@ -85,6 +86,7 @@ class COverlay {
     void redrawAnnotations(const Hyprutils::Math::CBox& region);
     void updateBars();
     bool barsVisible() const;
+    void updateSettingsButton(std::vector<Hyprutils::Math::CBox>& occupied);
     void updateSizeLabel(std::vector<Hyprutils::Math::CBox>& occupied);
     void updateOCRBox(std::vector<Hyprutils::Math::CBox>& occupied);
 
@@ -114,6 +116,7 @@ class COverlay {
     UP<CToolsBar>                   m_toolsBar;
     UP<CStyleBar>                   m_styleBar;
     UP<CSizeLabel>                  m_sizeLabel;
+    UP<CSettingsButton>             m_settingsButton;
     UP<COCRBox>                     m_ocrBox;
 
     CScrollSteps                    m_scrollSteps;

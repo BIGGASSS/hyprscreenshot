@@ -140,6 +140,14 @@ std::optional<CBox> UI::placeOutside(eToolbarSide side, const CBox& selection, c
     return std::nullopt;
 }
 
+std::optional<CBox> UI::placeInCorner(const CBox& selection, const std::vector<CBox>& screens, const Vector2D& size) {
+    const auto SCREEN = screenFor(TOOLBAR_SIDE_BOTTOM, selection, screens);
+    if (!SCREEN)
+        return std::nullopt;
+
+    return clampTo({SCREEN->extent() - size - Vector2D{GAP, GAP}, size}, *SCREEN);
+}
+
 bool UI::isNextTo(const Vector2D& pos, const std::vector<CBox>& toolbars) {
     return std::ranges::any_of(toolbars, [&pos](const auto& t) { return t.copy().expand(MISCLICK_DISTANCE).containsPoint(pos); });
 }

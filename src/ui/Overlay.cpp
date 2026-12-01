@@ -2,6 +2,7 @@
 #include "OCRBox.hpp"
 #include "StyleBar.hpp"
 #include "SelectionView.hpp"
+#include "SettingsButton.hpp"
 #include "SizeLabel.hpp"
 #include "ToolsBar.hpp"
 
@@ -92,9 +93,10 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_selectionView = makeUnique<CSelectionView>(backend, m_window->m_rootElement, m_capture.box);
     m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement, m_actions);
 
-    m_toolsBar  = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
-    m_styleBar  = makeUnique<CStyleBar>(backend, m_window->m_rootElement, m_tools);
-    m_sizeLabel = makeUnique<CSizeLabel>(backend, m_window->m_rootElement);
+    m_toolsBar       = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
+    m_styleBar       = makeUnique<CStyleBar>(backend, m_window->m_rootElement, m_tools);
+    m_sizeLabel      = makeUnique<CSizeLabel>(backend, m_window->m_rootElement);
+    m_settingsButton = makeUnique<CSettingsButton>(backend, m_window->m_rootElement);
 
     initInput();
 
@@ -294,6 +296,9 @@ void COverlay::updateBars() {
 
     const bool        VISIBLE = barsVisible();
 
+    // it doesn't move away from the others
+    updateSettingsButton(occupied);
+
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
     placeBar(m_styleBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->usesColor(), occupied);
@@ -302,6 +307,12 @@ void COverlay::updateBars() {
 
     updateSizeLabel(occupied);
     updateOCRBox(occupied);
+}
+
+void COverlay::updateSettingsButton(std::vector<CBox>& occupied) {
+    auto& bar = m_settingsButton->bar();
+
+    showBar(bar, barsVisible() ? UI::placeInCorner(*m_selection->box(), m_selection->screens(), bar.size()) : std::nullopt, occupied);
 }
 
 void COverlay::updateSizeLabel(std::vector<CBox>& occupied) {

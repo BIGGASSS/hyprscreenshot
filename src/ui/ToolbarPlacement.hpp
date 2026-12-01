@@ -26,6 +26,10 @@ namespace UI {
     std::optional<Hyprutils::Math::CBox> placeOutside(eToolbarSide side, const Hyprutils::Math::CBox& selection, const std::vector<Hyprutils::Math::CBox>& screens,
                                                       const Hyprutils::Math::Vector2D& size, const std::vector<Hyprutils::Math::CBox>& occupied = {});
 
+    // the bottom right one of the screen with the end of the selection. Nullopt if that's on no screen
+    std::optional<Hyprutils::Math::CBox> placeInCorner(const Hyprutils::Math::CBox& selection, const std::vector<Hyprutils::Math::CBox>& screens,
+                                                       const Hyprutils::Math::Vector2D& size);
+
     // whether it was probably meant for one of them
     bool isNextTo(const Hyprutils::Math::Vector2D& pos, const std::vector<Hyprutils::Math::CBox>& toolbars);
 }
