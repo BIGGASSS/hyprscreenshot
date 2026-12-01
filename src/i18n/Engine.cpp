@@ -1,0 +1,94 @@
+#include "Engine.hpp"
+
+using namespace Hyprutils::I18n;
+
+constexpr const char* FALLBACK_LOCALE = "en_US";
+
+I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
+    m_engine.setFallbackLocale(FALLBACK_LOCALE);
+
+    // en_US (English)
+    m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_COPY, "Copy");
+    m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_SAVE, "Save");
+    m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Copy and save");
+    m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_DONE, "Done");
+
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Saved & Copied!");
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_SAVED, "Saved!");
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_COPIED, "Copied!");
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_DONE, "Done!");
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_FAILED, "Screenshot failed");
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_STILL_COPIED, "It was copied, though");
+    m_engine.registerEntry("en_US", TXT_KEY_NOTIF_STILL_SAVED, "It was saved, though: {path}");
+
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_BACKEND, "Failed creating a backend");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_NO_OUTPUTS, "Couldn't capture any outputs");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_LAYER, "Couldn't open a layer. Does your compositor support layer-shell?");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_TARGET, "Couldn't take the screenshot: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_COMPOSE, "Couldn't create an image: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_ENCODE, "Couldn't encode the image: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_COPY, "Couldn't copy the image: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_SAVE, "Couldn't save the image: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_STDOUT, "Couldn't write the image to stdout: {error}");
+
+    // ja_JP (Japanese)
+    m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_COPY, "コピー");
+    m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_SAVE, "保存");
+    m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "コピーして保存");
+    m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_DONE, "完了");
+
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_SAVED_AND_COPIED, "保存してコピーしました");
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_SAVED, "保存しました");
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_COPIED, "コピーしました");
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_DONE, "完了しました");
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_FAILED, "スクリーンショットに失敗しました");
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_STILL_COPIED, "ただし、画像はコピーされています");
+    m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_STILL_SAVED, "ただし、画像は保存されています: {path}");
+
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_BACKEND, "バックエンドを作成できませんでした");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_NO_OUTPUTS, "どの画面もキャプチャできませんでした");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_LAYER, "レイヤーを開けませんでした。コンポジターは layer-shell に対応していますか？");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_TARGET, "スクリーンショットを撮影できませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_COMPOSE, "画像を作成できませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_ENCODE, "画像をエンコードできませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_COPY, "画像をコピーできませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_SAVE, "画像を保存できませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_STDOUT, "画像を標準出力に書き込めませんでした: {error}");
+
+    // pl_PL (Polish)
+    m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_COPY, "Kopiuj");
+    m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_SAVE, "Zapisz");
+    m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Kopiuj i zapisz");
+    m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_DONE, "Gotowe");
+
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Zapisano i skopiowano!");
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_SAVED, "Zapisano!");
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_COPIED, "Skopiowano!");
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_DONE, "Gotowe!");
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_FAILED, "Zrzut ekranu nie powiódł się");
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_STILL_COPIED, "Obraz został jednak skopiowany");
+    m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_STILL_SAVED, "Obraz został jednak zapisany: {path}");
+
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_BACKEND, "Nie udało się utworzyć backendu");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_NO_OUTPUTS, "Nie udało się przechwycić żadnego ekranu");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_LAYER, "Nie udało się otworzyć warstwy. Czy twój kompozytor obsługuje layer-shell?");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_TARGET, "Nie udało się zrobić zrzutu ekranu: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_COMPOSE, "Nie udało się utworzyć obrazu: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_ENCODE, "Nie udało się zakodować obrazu: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_COPY, "Nie udało się skopiować obrazu: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_SAVE, "Nie udało się zapisać obrazu: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_STDOUT, "Nie udało się wypisać obrazu na stdout: {error}");
+}
+
+std::string I18n::CEngine::localize(eTextKeys key, const translationVarMap& vars) {
+    return m_engine.localizeEntry(m_locale, key, vars);
+}
+
+std::string I18n::CEngine::fallback(eTextKeys key, const translationVarMap& vars) {
+    return m_engine.localizeEntry(FALLBACK_LOCALE, key, vars);
+}
+
+UP<I18n::CEngine>& I18n::engine() {
+    static auto engine = makeUnique<CEngine>(CI18nEngine{}.getSystemLocale().locale());
+    return engine;
+}
