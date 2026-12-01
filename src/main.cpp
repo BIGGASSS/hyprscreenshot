@@ -5,11 +5,11 @@
 #include <hyprutils/path/Path.hpp>
 
 #include <ctime>
-#include <filesystem>
+#include <expected>
 #include <format>
-#include <optional>
 #include <print>
 #include <string>
+#include <utility>
 
 using namespace Hyprutils::CLI;
 
@@ -20,6 +20,37 @@ static bool registerOptions(CArgumentParser& parser) {
         parser.registerStringOption("decorate", "d", "Decorate the image, e.g. \"round,shadow\" or \"round=12,shadow=12\". Sizes are in logical pixels") &&
         parser.registerBoolOption("cursor", "c", "Capture the cursor, too") && parser.registerBoolOption("notify", "n", "Send a notification about how it went") &&
         parser.registerBoolOption("help", "h", "Show the help menu");
+}
+
+static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& parser) {
+    SAppOptions options = {
+        .notify = parser.getBool("notify").value_or(false),
+        .cursor = parser.getBool("cursor").value_or(false),
+    };
+
+    const auto DECORATIONS = Output::parseDecorations(parser.getString("decorate").value_or(""));
+    if (!DECORATIONS)
+        return std::unexpected(std::format("Failed parsing --decorate: {}", DECORATIONS.error()));
+
+    options.decorations = *DECORATIONS;
+
+    if (const auto DIR = parser.getString("output-dir")) {
+        const auto RESOLVED = Hyprutils::Path::resolvePath(std::string{*DIR});
+        if (!RESOLVED)
+            return std::unexpected(std::format("Failed resolving --output-dir: {}", RESOLVED.error()));
+
+        options.outputDir = *RESOLVED;
+    }
+
+    if (const auto FILENAME = parser.getString("filename")) {
+        // better now than after it was drawn onto
+        if (const auto NAME = Output::expandName(*FILENAME, std::time(nullptr)); !NAME)
+            return std::unexpected(std::format("Can't use --filename: {}", NAME.error()));
+
+        options.filename = *FILENAME;
+    }
+
+    return options;
 }
 
 int main(int argc, const char** argv) {
@@ -45,35 +76,11 @@ int main(int argc, const char** argv) {
     if (parser.getBool("verbose").value_or(false))
         g_logger->setLogLevel(LOG_TRACE);
 
-    const auto DECORATIONS = Output::parseDecorations(parser.getString("decorate").value_or(""));
-    if (!DECORATIONS) {
-        g_logger->log(LOG_ERR, "Failed parsing --decorate: {}", DECORATIONS.error());
+    auto options = optionsFrom(parser);
+    if (!options) {
+        g_logger->log(LOG_ERR, "{}", options.error());
         return 1;
     }
 
-    std::optional<std::filesystem::path> outputDir;
-    if (const auto DIR = parser.getString("output-dir")) {
-        const auto RESOLVED = Hyprutils::Path::resolvePath(std::string{*DIR});
-        if (!RESOLVED) {
-            g_logger->log(LOG_ERR, "Failed resolving --output-dir: {}", RESOLVED.error());
-            return 1;
-        }
-
-        outputDir = *RESOLVED;
-    }
-
-    const std::string FILENAME{parser.getString("filename").value_or(Output::DEFAULT_NAME)};
-    if (const auto NAME = Output::expandName(FILENAME, std::time(nullptr)); !NAME) {
-        g_logger->log(LOG_ERR, "Can't use --filename: {}", NAME.error());
-        return 1;
-    }
-
-    return CApp{{
-                    .outputDir   = outputDir,
-                    .filename    = FILENAME,
-                    .decorations = *DECORATIONS,
-                    .notify      = parser.getBool("notify").value_or(false),
-                    .cursor      = parser.getBool("cursor").value_or(false),
-                }}
-        .run();
+    return CApp{std::move(*options)}.run();
 }
