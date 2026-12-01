@@ -101,6 +101,9 @@ void COverlay::initInput() {
     m_image->setPointerShape(HT_POINTER_CROSSHAIR);
 
     m_image->setMouseButton2([this](const Input::SMouseButtonEvent& event) {
+        if (event.button == Input::MOUSE_BUTTON_RIGHT && event.down)
+            onRightPress(toGlobal(event.local));
+
         if (event.button != Input::MOUSE_BUTTON_LEFT)
             return;
 
@@ -155,6 +158,18 @@ void COverlay::onPress(const Vector2D& pos) {
 void COverlay::onRelease() {
     m_annotations->end();
     m_selection->release();
+}
+
+void COverlay::onRightPress(const Vector2D& pos) {
+    if (m_annotations->cancel() || m_selection->cancel())
+        return;
+
+    // with another tool, there would be nothing to switch back with
+    if (m_tools->selected() != TOOL_POINTER)
+        return;
+
+    m_selection->clear();
+    m_image->setPointerShape(shapeAt(pos));
 }
 
 void COverlay::onMouseMove(const Vector2D& pos) {

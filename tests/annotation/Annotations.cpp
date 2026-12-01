@@ -125,3 +125,25 @@ TEST_F(CAnnotationsTest, newStrokesClearWhatCanBeRedone) {
     ASSERT_EQ(m_annotations.strokes().size(), 1);
     EXPECT_EQ(m_annotations.strokes().front().points.front(), Vector2D(50, 50));
 }
+
+TEST_F(CAnnotationsTest, cancel) {
+    EXPECT_FALSE(m_annotations.cancel());
+
+    m_annotations.begin(RED, 4, {0, 0});
+    m_annotations.end();
+    m_annotations.undo();
+
+    m_annotations.begin(RED, 4, {50, 50});
+    m_annotations.move({60, 60});
+    EXPECT_TRUE(m_annotations.cancel());
+    EXPECT_EQ(m_changes.back(), CBox(48, 48, 14, 14));
+
+    // still pressed
+    m_annotations.move({70, 70});
+    m_annotations.end();
+    EXPECT_TRUE(m_annotations.strokes().empty());
+
+    // it never happened
+    m_annotations.redo();
+    EXPECT_EQ(m_annotations.strokes().size(), 1);
+}

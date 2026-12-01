@@ -24,9 +24,12 @@ class CAnnotations {
     CAnnotations()  = default;
     ~CAnnotations() = default;
 
-    void                        begin(const Hyprtoolkit::CHyprColor& color, double width, const Hyprutils::Math::Vector2D& pos);
-    void                        move(const Hyprutils::Math::Vector2D& pos);
-    void                        end();
+    void begin(const Hyprtoolkit::CHyprColor& color, double width, const Hyprutils::Math::Vector2D& pos);
+    void move(const Hyprutils::Math::Vector2D& pos);
+    void end();
+
+    // drops what is being drawn. Returns whether there was anything
+    bool                        cancel();
 
     void                        undo();
     void                        redo();

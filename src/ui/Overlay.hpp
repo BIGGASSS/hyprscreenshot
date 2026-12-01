@@ -57,6 +57,7 @@ class COverlay {
     void onKey(const Hyprtoolkit::Input::SKeyboardKeyEvent& event);
     void onPress(const Hyprutils::Math::Vector2D& pos);
     void onRelease();
+    void onRightPress(const Hyprutils::Math::Vector2D& pos);
     void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
     void redrawAnnotations(const Hyprutils::Math::CBox& region);

@@ -49,6 +49,18 @@ void CAnnotations::end() {
     m_undone.clear();
 }
 
+bool CAnnotations::cancel() {
+    if (!m_drawing)
+        return false;
+
+    const auto BOUNDS = m_strokes.back().bounds();
+    m_strokes.pop_back();
+    m_drawing = false;
+
+    m_events.changed.emit(BOUNDS);
+    return true;
+}
+
 void CAnnotations::undo() {
     if (m_strokes.empty() || m_drawing)
         return;
