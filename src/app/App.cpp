@@ -1,4 +1,5 @@
 #include "App.hpp"
+#include "Settings.hpp"
 
 #include "../annotation/Annotations.hpp"
 #include "../annotation/BlurredScreens.hpp"
@@ -29,7 +30,7 @@ using namespace Hyprutils::Math;
 static const std::vector<eToolbarAction> ACTIONS        = {TOOLBAR_ACTION_COPY, TOOLBAR_ACTION_SAVE, TOOLBAR_ACTION_COPY_AND_SAVE};
 static const std::vector<eToolbarAction> STDOUT_ACTIONS = {TOOLBAR_ACTION_DONE};
 
-CApp::CApp(SAppOptions&& options) : m_options(std::move(options)) {
+CApp::CApp(SAppOptions&& options) : m_options(std::move(options)), m_settings(makeShared<CSettings>(m_options.decorations, m_options.notify, std::vector<std::string>{})) {
     ;
 }
 
@@ -168,7 +169,7 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
         result.errors.emplace_back(I18n::engine()->localize(key, {{"error", error}}));
     };
 
-    Output::decorate(image, m_options.decorations, scale);
+    Output::decorate(image, m_settings->decorations(), scale);
     Output::unpremultiply(image);
 
     const auto PNG = Output::encodePNG(image);
@@ -239,7 +240,7 @@ void CApp::fail(I18n::eTextKeys error, const Hyprutils::I18n::translationVarMap&
 }
 
 void CApp::notify(const Output::SResult& result) {
-    if (!m_options.notify)
+    if (!m_settings->enabled(SETTING_NOTIFY))
         return;
 
     if (const auto NOTIFIED = Output::notify(Output::notificationFor(result)); !NOTIFIED)

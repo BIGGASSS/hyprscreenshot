@@ -29,6 +29,7 @@ namespace OCR {
 class CAnnotations;
 class COverlay;
 class CSelection;
+class CSettings;
 class CTools;
 
 struct SAppOptions {
@@ -92,6 +93,7 @@ class CApp {
     std::vector<SP<COverlay>> m_overlays;
 
     SAppOptions               m_options;
+    SP<CSettings>             m_settings;
     bool                      m_finishing = false;
     int                       m_exitCode  = 0;
 };
