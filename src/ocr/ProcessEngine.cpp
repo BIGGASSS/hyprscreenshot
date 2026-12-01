@@ -1,5 +1,6 @@
 #include "ProcessEngine.hpp"
 #include "Constants.hpp"
+#include "Languages.hpp"
 
 #include "../helpers/OS.hpp"
 #include "../output/PNG.hpp"
@@ -14,12 +15,25 @@
 using namespace Hyprutils::OS;
 
 constexpr const char*                        TESSERACT_BINARY = "tesseract";
+constexpr const char*                        NOT_FOUND        = "tesseract not found, is it installed?";
 
 std::expected<UP<OCR::IEngine>, std::string> OCR::CProcessEngine::find(const std::string& languages) {
     if (!OS::inPath(TESSERACT_BINARY))
-        return std::unexpected("tesseract not found, is it installed?");
+        return std::unexpected(NOT_FOUND);
 
     return makeUnique<CProcessEngine>(languages);
+}
+
+std::expected<std::vector<std::string>, std::string> OCR::CProcessEngine::languages() {
+    if (!OS::inPath(TESSERACT_BINARY))
+        return std::unexpected(NOT_FOUND);
+
+    CProcess process(TESSERACT_BINARY, {"--list-langs"});
+
+    if (!process.runSync() || process.exitCode() != 0)
+        return std::unexpected("couldn't list the languages of tesseract");
+
+    return parseLanguageList(process.stdOut());
 }
 
 OCR::CProcessEngine::CProcessEngine(const std::string& languages) : m_languages(languages) {

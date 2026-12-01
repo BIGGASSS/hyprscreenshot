@@ -4,6 +4,7 @@
 
 #include <expected>
 #include <string>
+#include <vector>
 
 namespace Hyprtoolkit {
     struct SPixelBuffer;
@@ -31,4 +32,7 @@ namespace OCR {
 
     // whichever is available, the fastest one first
     std::expected<UP<IEngine>, std::string> makeEngine(const std::string& languages);
+
+    // what can be recognized with the languages that are installed
+    std::expected<std::vector<std::string>, std::string> availableLanguages();
 }

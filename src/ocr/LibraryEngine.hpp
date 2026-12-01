@@ -16,6 +16,9 @@ namespace OCR {
         // fails if there is no library
         static std::expected<UP<IEngine>, std::string> load(const std::string& languages);
 
+        // same as above. Doesn't load any of them, so it's fast
+        static std::expected<std::vector<std::string>, std::string> languages();
+
         CLibraryEngine(UP<STesseract>&& tesseract, const std::string& languages);
         virtual ~CLibraryEngine();
 

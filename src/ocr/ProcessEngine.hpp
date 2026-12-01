@@ -11,6 +11,9 @@ namespace OCR {
         // fails if there is no binary
         static std::expected<UP<IEngine>, std::string> find(const std::string& languages);
 
+        // same as above
+        static std::expected<std::vector<std::string>, std::string> languages();
+
         CProcessEngine(const std::string& languages);
         virtual ~CProcessEngine() = default;
 

@@ -1,5 +1,6 @@
 #include "LibraryEngine.hpp"
 #include "Constants.hpp"
+#include "Languages.hpp"
 
 #include <format>
 
@@ -28,6 +29,8 @@ struct OCR::STesseract {
     int (*recognize)(void* api, void* monitor)                                                                         = nullptr;
     char* (*getText)(void* api)                                                                                        = nullptr;
     void (*destroyText)(const char* text)                                                                              = nullptr;
+    char** (*getLanguages)(const void* api)                                                                            = nullptr;
+    void (*destroyTexts)(char** texts)                                                                                 = nullptr;
     void* (*createMonitor)()                                                                                           = nullptr;
     void (*destroyMonitor)(void* monitor)                                                                              = nullptr;
     void (*setCancelFunc)(void* monitor, bool (*fn)(void* data, int words))                                            = nullptr;
@@ -53,7 +56,8 @@ bool OCR::STesseract::resolve(void* library) {
         resolveSymbol(library, "TessBaseAPISetVariable", setVariable) && resolveSymbol(library, "TessBaseAPISetPageSegMode", setPageSegMode) &&
         resolveSymbol(library, "TessBaseAPISetImage", setImage) && resolveSymbol(library, "TessBaseAPISetSourceResolution", setSourceResolution) &&
         resolveSymbol(library, "TessBaseAPIRecognize", recognize) && resolveSymbol(library, "TessBaseAPIGetUTF8Text", getText) &&
-        resolveSymbol(library, "TessDeleteText", destroyText) && resolveSymbol(library, "TessMonitorCreate", createMonitor) &&
+        resolveSymbol(library, "TessDeleteText", destroyText) && resolveSymbol(library, "TessBaseAPIGetAvailableLanguagesAsVector", getLanguages) &&
+        resolveSymbol(library, "TessDeleteTextArray", destroyTexts) && resolveSymbol(library, "TessMonitorCreate", createMonitor) &&
         resolveSymbol(library, "TessMonitorDelete", destroyMonitor) && resolveSymbol(library, "TessMonitorSetCancelFunc", setCancelFunc) &&
         resolveSymbol(library, "TessMonitorSetCancelThis", setCancelThis);
 }
@@ -62,17 +66,47 @@ static bool isCancelled(void* cancelled, int words) {
     return *sc<std::atomic<bool>*>(cancelled);
 }
 
-std::expected<UP<OCR::IEngine>, std::string> OCR::CLibraryEngine::load(const std::string& languages) {
+static std::expected<UP<OCR::STesseract>, std::string> loadTesseract() {
     // never unloaded, it might have started threads
     const auto LIB = dlopen(LIBRARY, RTLD_LAZY | RTLD_LOCAL | RTLD_NODELETE);
     if (!LIB)
         return std::unexpected(dlerror());
 
-    auto tesseract = makeUnique<STesseract>();
+    auto tesseract = makeUnique<OCR::STesseract>();
     if (!tesseract->resolve(LIB))
         return std::unexpected(std::format("{} doesn't have everything that's needed", LIBRARY));
 
-    return makeUnique<CLibraryEngine>(std::move(tesseract), languages);
+    return tesseract;
+}
+
+std::expected<UP<OCR::IEngine>, std::string> OCR::CLibraryEngine::load(const std::string& languages) {
+    auto tesseract = loadTesseract();
+    if (!tesseract)
+        return std::unexpected(tesseract.error());
+
+    return makeUnique<CLibraryEngine>(std::move(*tesseract), languages);
+}
+
+std::expected<std::vector<std::string>, std::string> OCR::CLibraryEngine::languages() {
+    const auto TESSERACT = loadTesseract();
+    if (!TESSERACT)
+        return std::unexpected(TESSERACT.error());
+
+    const CHandle API = {(*TESSERACT)->create(), (*TESSERACT)->destroy};
+
+    // it only knows where they are once it's initialized
+    if ((*TESSERACT)->init(API.get(), nullptr, "") != 0)
+        return std::unexpected("couldn't initialize tesseract");
+
+    const std::unique_ptr<char*, void (*)(char**)> NAMES = {(*TESSERACT)->getLanguages(API.get()), (*TESSERACT)->destroyTexts};
+    std::vector<std::string>                       result;
+
+    for (size_t i = 0; NAMES && NAMES.get()[i]; ++i) {
+        if (isLanguage(NAMES.get()[i]))
+            result.emplace_back(NAMES.get()[i]);
+    }
+
+    return result;
 }
 
 OCR::CLibraryEngine::CLibraryEngine(UP<STesseract>&& tesseract, const std::string& languages) :

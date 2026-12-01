@@ -15,3 +15,11 @@ std::expected<UP<OCR::IEngine>, std::string> OCR::makeEngine(const std::string& 
 
     return process;
 }
+
+std::expected<std::vector<std::string>, std::string> OCR::availableLanguages() {
+    auto library = CLibraryEngine::languages();
+    if (library)
+        return library;
+
+    return CProcessEngine::languages();
+}
