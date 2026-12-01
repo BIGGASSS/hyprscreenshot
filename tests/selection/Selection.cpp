@@ -1,7 +1,5 @@
 #include "selection/Selection.hpp"
 
-// Window.hpp doesn't include this, but needs it
-#include <hyprtoolkit/core/CoreMacros.hpp>
 #include <hyprtoolkit/window/Window.hpp>
 
 #include <gtest/gtest.h>
