@@ -6,6 +6,7 @@
 #include "../annotation/Tools.hpp"
 #include "../helpers/Logger.hpp"
 #include "../helpers/OS.hpp"
+#include "../ocr/Languages.hpp"
 #include "../ocr/LiveText.hpp"
 #include "../output/Annotate.hpp"
 #include "../output/Cairo.hpp"
@@ -30,7 +31,7 @@ using namespace Hyprutils::Math;
 static const std::vector<eToolbarAction> ACTIONS        = {TOOLBAR_ACTION_COPY, TOOLBAR_ACTION_SAVE, TOOLBAR_ACTION_COPY_AND_SAVE};
 static const std::vector<eToolbarAction> STDOUT_ACTIONS = {TOOLBAR_ACTION_DONE};
 
-CApp::CApp(SAppOptions&& options) : m_options(std::move(options)), m_settings(makeShared<CSettings>(m_options.decorations, m_options.notify, std::vector<std::string>{})) {
+CApp::CApp(SAppOptions&& options) : m_options(std::move(options)), m_settings(makeShared<CSettings>(m_options.decorations, m_options.notify, m_options.ocrLanguages)) {
     ;
 }
 
@@ -75,8 +76,11 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         return;
     }
 
-    if (m_options.ocrEngine)
+    // there's nothing to do with text on stdout
+    if (!m_options.stdoutFD.isValid()) {
         m_liveText = makeShared<OCR::CLiveText>(m_backend, std::move(m_options.ocrEngine), m_selection, m_annotations, m_captures);
+        m_settings->m_events.languagesChanged.listenStatic([this] { updateOCREngine(); });
+    }
 
     for (const auto& c : *m_captures) {
         addOverlay(c);
@@ -224,6 +228,19 @@ void CApp::finishText(const OCR::CResult& text) {
 
     notify({.copied = true});
     quit(0);
+}
+
+void CApp::updateOCREngine() {
+    if (m_settings->languages().empty()) {
+        m_liveText->setEngine(nullptr);
+        return;
+    }
+
+    auto engine = OCR::makeEngine(OCR::joinLanguages(m_settings->languages()));
+    if (!engine)
+        g_logger->log(LOG_ERR, "Can't recognize any text: {}", engine.error());
+
+    m_liveText->setEngine(std::move(engine).value_or(nullptr));
 }
 
 void CApp::cancel() {

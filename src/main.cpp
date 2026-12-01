@@ -2,6 +2,7 @@
 #include "helpers/Logger.hpp"
 #include "helpers/OS.hpp"
 #include "ocr/Engine.hpp"
+#include "ocr/Languages.hpp"
 
 #include <hyprutils/cli/ArgumentParser.hpp>
 #include <hyprutils/path/Path.hpp>
@@ -70,10 +71,10 @@ static std::expected<eToolbarAction, std::string> parseAction(std::string_view s
     return std::unexpected(std::format("unknown action \"{}\"", str));
 }
 
-static std::expected<UP<OCR::IEngine>, std::string> ocrEngineFrom(CArgumentParser& parser, const SAppOptions& options) {
+static std::expected<void, std::string> addOCROptions(CArgumentParser& parser, SAppOptions& options) {
     const auto LANGUAGES = parser.getString("ocr");
     if (!LANGUAGES)
-        return nullptr;
+        return {};
 
     if (options.target)
         return std::unexpected("--ocr can't be used with --region, --monitor or --all");
@@ -81,14 +82,16 @@ static std::expected<UP<OCR::IEngine>, std::string> ocrEngineFrom(CArgumentParse
     if (parser.getBool("stdout"))
         return std::unexpected("--ocr can't be used with --stdout");
 
-    if (LANGUAGES->empty())
+    options.ocrLanguages = OCR::parseLanguages(*LANGUAGES);
+    if (options.ocrLanguages.empty())
         return std::unexpected("--ocr needs at least one language");
 
-    auto engine = OCR::makeEngine(std::string{*LANGUAGES});
+    auto engine = OCR::makeEngine(OCR::joinLanguages(options.ocrLanguages));
     if (!engine)
         return std::unexpected(std::format("Can't use --ocr: {}", engine.error()));
 
-    return engine;
+    options.ocrEngine = std::move(*engine);
+    return {};
 }
 
 static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& parser) {
@@ -142,11 +145,8 @@ static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& pars
         options.filename = *FILENAME;
     }
 
-    auto ocrEngine = ocrEngineFrom(parser, options);
-    if (!ocrEngine)
-        return std::unexpected(ocrEngine.error());
-
-    options.ocrEngine = std::move(*ocrEngine);
+    if (const auto ADDED = addOCROptions(parser, options); !ADDED)
+        return std::unexpected(ADDED.error());
 
     return options;
 }

@@ -53,8 +53,9 @@ struct SAppOptions {
     // only for targets
     eToolbarAction action = TOOLBAR_ACTION_COPY_AND_SAVE;
 
-    // no text is recognized if not set
-    UP<OCR::IEngine> ocrEngine;
+    // for recognizing text, until the user changes the languages. Not set if there are none
+    std::vector<std::string> ocrLanguages;
+    UP<OCR::IEngine>         ocrEngine;
 
     // where to write the image to, instead of copying or saving it
     Hyprutils::OS::CFileDescriptor stdoutFD;
@@ -76,6 +77,7 @@ class CApp {
     void                      resetSelection();
     void                      finish(eToolbarAction action);
     void                      copyText();
+    void                      updateOCREngine();
     void                      finishText(const OCR::CResult& text);
     Output::SResult           output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
     void                      cancel();

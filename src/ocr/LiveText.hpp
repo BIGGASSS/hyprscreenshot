@@ -27,16 +27,20 @@ namespace OCR {
     // the text of what's selected, with the annotations
     class CLiveText {
       public:
+        // nothing is recognized without an engine
         CLiveText(SP<Hyprtoolkit::IBackend> backend, UP<IEngine>&& engine, SP<CSelection> selection, SP<CAnnotations> annotations, SP<std::vector<SCapture>> captures);
         ~CLiveText();
 
         CLiveText(const CLiveText&) = delete;
         CLiveText(CLiveText&&)      = delete;
 
+        // forgets what the previous one recognized
+        void setEngine(UP<IEngine>&& engine);
+
         // might be a bit behind. Nullopt if nothing was recognized yet
         const std::optional<CResult>& text() const;
 
-        // calls it with text that's not behind, as soon as there is one. Forgotten if the selection is cleared
+        // calls it with text that's not behind, as soon as there is one. Forgotten if the selection is cleared, or the engine is replaced
         void whenCurrent(std::function<void(const CResult&)>&& fn);
 
         struct {
@@ -45,6 +49,7 @@ namespace OCR {
 
       private:
         void                                 onSelectionChanged();
+        void                                 reset();
         void                                 invalidate();
         void                                 schedule();
         void                                 start();
@@ -58,6 +63,7 @@ namespace OCR {
         SP<CAnnotations>                     m_annotations;
         SP<std::vector<SCapture>>            m_captures;
 
+        bool                                 m_enabled = false;
         CRecognizer                          m_recognizer;
         CJobState                            m_state;
         ASP<Hyprtoolkit::CTimer>             m_timer;

@@ -19,7 +19,7 @@ using namespace Hyprutils::Math;
 constexpr auto DELAY = std::chrono::milliseconds(50);
 
 OCR::CLiveText::CLiveText(SP<IBackend> backend, UP<IEngine>&& engine, SP<CSelection> selection, SP<CAnnotations> annotations, SP<std::vector<SCapture>> captures) :
-    m_backend(backend), m_selection(selection), m_annotations(annotations), m_captures(captures), m_recognizer(std::move(engine)) {
+    m_backend(backend), m_selection(selection), m_annotations(annotations), m_captures(captures), m_enabled(engine), m_recognizer(std::move(engine)) {
     backend->addFd(m_recognizer.fd(), [this] { onDone(); });
 
     m_listeners.selectionChanged   = m_selection->m_events.changed.listen([this] { onSelectionChanged(); });
@@ -35,6 +35,16 @@ OCR::CLiveText::~CLiveText() {
 
     if (const auto BACKEND = m_backend.lock())
         BACKEND->removeFd(m_recognizer.fd());
+}
+
+void OCR::CLiveText::setEngine(UP<IEngine>&& engine) {
+    m_enabled = !!engine;
+    m_recognizer.setEngine(std::move(engine));
+
+    reset();
+
+    if (m_box)
+        invalidate();
 }
 
 const std::optional<OCR::CResult>& OCR::CLiveText::text() const {
@@ -53,11 +63,13 @@ void OCR::CLiveText::onSelectionChanged() {
 
     m_box = m_selection->box();
 
-    if (m_box) {
+    if (m_box)
         invalidate();
-        return;
-    }
+    else
+        reset();
+}
 
+void OCR::CLiveText::reset() {
     m_state.clear();
     m_text.reset();
     m_whenCurrent = nullptr;
@@ -65,6 +77,9 @@ void OCR::CLiveText::onSelectionChanged() {
 }
 
 void OCR::CLiveText::invalidate() {
+    if (!m_enabled)
+        return;
+
     m_state.invalidate();
     schedule();
 }
