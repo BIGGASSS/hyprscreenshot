@@ -1,6 +1,8 @@
 #include "App.hpp"
 
+#include "../annotation/Annotations.hpp"
 #include "../helpers/Logger.hpp"
+#include "../output/Annotate.hpp"
 #include "../output/Cairo.hpp"
 #include "../output/Clipboard.hpp"
 #include "../output/Compose.hpp"
@@ -54,8 +56,9 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         return;
     }
 
-    m_captures  = captures;
-    m_selection = makeShared<CSelection>();
+    m_captures    = captures;
+    m_selection   = makeShared<CSelection>();
+    m_annotations = makeShared<CAnnotations>();
     resetSelection();
 
     for (const auto& c : m_captures) {
@@ -115,6 +118,8 @@ void CApp::finish(eToolbarAction action) {
         quit(1);
         return;
     }
+
+    Output::annotate(*composed, m_annotations->strokes());
 
     // encoding takes a while, and the layers are only gone after a dispatch
     m_backend->addIdle([this] { m_overlays.clear(); });

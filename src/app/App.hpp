@@ -14,6 +14,7 @@ namespace Hyprtoolkit {
     struct SPixelBuffer;
 }
 
+class CAnnotations;
 class COverlay;
 class CSelection;
 
@@ -44,6 +45,7 @@ class CApp {
     SP<Hyprtoolkit::IBackend> m_backend;
     UP<CCapturer>             m_capturer;
     SP<CSelection>            m_selection;
+    SP<CAnnotations>          m_annotations;
     std::vector<SCapture>     m_captures;
     std::vector<SP<COverlay>> m_overlays;
 
