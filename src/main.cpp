@@ -2,9 +2,13 @@
 #include "helpers/Logger.hpp"
 
 #include <hyprutils/cli/ArgumentParser.hpp>
+#include <hyprutils/path/Path.hpp>
 
+#include <filesystem>
 #include <format>
+#include <optional>
 #include <print>
+#include <string>
 
 using namespace Hyprutils::CLI;
 
@@ -44,5 +48,16 @@ int main(int argc, const char** argv) {
         return 1;
     }
 
-    return CApp{{.outputDir = parser.getString("output-dir"), .decorations = *DECORATIONS, .notify = parser.getBool("notify").value_or(false)}}.run();
+    std::optional<std::filesystem::path> outputDir;
+    if (const auto DIR = parser.getString("output-dir")) {
+        const auto RESOLVED = Hyprutils::Path::resolvePath(std::string{*DIR});
+        if (!RESOLVED) {
+            g_logger->log(LOG_ERR, "Failed resolving --output-dir: {}", RESOLVED.error());
+            return 1;
+        }
+
+        outputDir = *RESOLVED;
+    }
+
+    return CApp{{.outputDir = outputDir, .decorations = *DECORATIONS, .notify = parser.getBool("notify").value_or(false)}}.run();
 }
