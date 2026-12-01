@@ -161,7 +161,7 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
 
     if (action != TOOLBAR_ACTION_COPY) {
         const auto DIRECTORY = m_options.outputDir ? *m_options.outputDir : Output::defaultDirectory();
-        const auto NAME      = Output::expandName(Output::DEFAULT_NAME, std::time(nullptr));
+        const auto NAME      = Output::expandName(m_options.filename, std::time(nullptr));
         const auto SAVED     = DIRECTORY.and_then([&](const auto& dir) { return NAME.and_then([&](const auto& name) { return Output::save(*PNG, dir, name); }); });
 
         if (SAVED) {

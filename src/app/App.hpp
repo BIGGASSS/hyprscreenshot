@@ -3,11 +3,13 @@
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 #include "../output/Decorations.hpp"
+#include "../output/File.hpp"
 #include "../output/Notification.hpp"
 #include "../ui/Toolbar.hpp"
 
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace Hyprtoolkit {
@@ -24,7 +26,10 @@ struct SAppOptions {
     // the default one if not set
     std::optional<std::filesystem::path> outputDir;
 
-    Output::SDecorations                 decorations;
+    // a pattern
+    std::string          filename{Output::DEFAULT_NAME};
+
+    Output::SDecorations decorations;
 
     // about how it went
     bool notify = false;

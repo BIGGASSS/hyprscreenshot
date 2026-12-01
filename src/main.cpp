@@ -4,6 +4,7 @@
 #include <hyprutils/cli/ArgumentParser.hpp>
 #include <hyprutils/path/Path.hpp>
 
+#include <ctime>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -15,6 +16,7 @@ using namespace Hyprutils::CLI;
 static bool registerOptions(CArgumentParser& parser) {
     return parser.registerBoolOption("verbose", "", "Enable more logging") &&
         parser.registerStringOption("output-dir", "o", "Where to save screenshots ($XDG_SCREENSHOTS_DIR or Pictures/Screenshots by default)") &&
+        parser.registerStringOption("filename", "f", "How to name screenshots, e.g. \"%Y-%m-%d_%H-%M-%S\" (default). See strftime(3) for the format") &&
         parser.registerStringOption("decorate", "d", "Decorate the image, e.g. \"round,shadow\" or \"round=12,shadow=12\". Sizes are in logical pixels") &&
         parser.registerBoolOption("cursor", "c", "Capture the cursor, too") && parser.registerBoolOption("notify", "n", "Send a notification about how it went") &&
         parser.registerBoolOption("help", "h", "Show the help menu");
@@ -60,8 +62,15 @@ int main(int argc, const char** argv) {
         outputDir = *RESOLVED;
     }
 
+    const std::string FILENAME{parser.getString("filename").value_or(Output::DEFAULT_NAME)};
+    if (const auto NAME = Output::expandName(FILENAME, std::time(nullptr)); !NAME) {
+        g_logger->log(LOG_ERR, "Can't use --filename: {}", NAME.error());
+        return 1;
+    }
+
     return CApp{{
                     .outputDir   = outputDir,
+                    .filename    = FILENAME,
                     .decorations = *DECORATIONS,
                     .notify      = parser.getBool("notify").value_or(false),
                     .cursor      = parser.getBool("cursor").value_or(false),
