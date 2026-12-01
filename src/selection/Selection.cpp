@@ -112,6 +112,27 @@ void CSelection::move(const Vector2D& pos) {
     m_events.changed.emit();
 }
 
+void CSelection::setCarried(bool carried) {
+    if (m_drag.carried == carried || !m_box || !m_cursor)
+        return;
+
+    if (carried && m_drag.mode != DRAG_RESIZE)
+        return;
+
+    // both corners move with the box
+    if (carried) {
+        m_drag.carriedAnchor  = m_drag.anchor - m_box->pos();
+        m_drag.carriedGrabbed = *m_cursor + m_drag.offset - m_box->pos();
+        m_drag.offset         = m_box->pos() - *m_cursor;
+    } else {
+        m_drag.anchor = m_box->pos() + m_drag.carriedAnchor;
+        m_drag.offset = m_box->pos() + m_drag.carriedGrabbed - *m_cursor;
+    }
+
+    m_drag.mode    = carried ? DRAG_MOVE : DRAG_RESIZE;
+    m_drag.carried = carried;
+}
+
 void CSelection::release() {
     if (m_drag.mode == DRAG_NONE)
         return;

@@ -35,6 +35,9 @@ class CSelection {
     void move(const Hyprutils::Math::Vector2D& pos);
     void release();
 
+    // moves the box instead of resizing it, until it's not carried anymore. Ignored if it's not being resized
+    void setCarried(bool carried);
+
     // puts back what was selected before the press. Returns whether there was one
     bool cancel();
 
@@ -84,6 +87,11 @@ class CSelection {
 
         bool                      horizontal = true;
         bool                      vertical   = true;
+
+        // relative to the box, for resizing it further
+        bool                      carried = false;
+        Hyprutils::Math::Vector2D carriedAnchor;
+        Hyprutils::Math::Vector2D carriedGrabbed;
 
         // what was selected before
         std::optional<Hyprutils::Math::CBox> previous;

@@ -205,6 +205,88 @@ TEST_F(CSelectionTest, wholeScreenCantBeMoved) {
     expectBox({500, 500, 100, 200});
 }
 
+TEST_F(CSelectionTest, carryANewBox) {
+    m_selection.press({100, 200});
+    m_selection.move({300, 500});
+
+    m_selection.setCarried(true);
+    expectBox({100, 200, 200, 300});
+
+    m_selection.move({350, 600});
+    expectBox({150, 300, 200, 300});
+    EXPECT_TRUE(m_selection.dragging());
+
+    // goes on from there
+    m_selection.setCarried(false);
+    expectBox({150, 300, 200, 300});
+
+    m_selection.move({400, 700});
+    expectBox({150, 300, 250, 400});
+
+    // past the corner that moved
+    m_selection.move({100, 250});
+    expectBox({100, 250, 50, 50});
+}
+
+TEST_F(CSelectionTest, carryAnEdge) {
+    drag({100, 200}, {300, 500});
+
+    m_selection.press({303, 350});
+    m_selection.move({403, 350});
+    m_selection.setCarried(true);
+    m_selection.move({413, 370});
+    expectBox({110, 220, 300, 300});
+
+    m_selection.setCarried(false);
+    m_selection.move({423, 900});
+    expectBox({110, 220, 310, 300});
+}
+
+TEST_F(CSelectionTest, carryingStaysInTheLayout) {
+    m_selection.press({100, 200});
+    m_selection.move({300, 500});
+    m_selection.setCarried(true);
+
+    m_selection.move({0, 500});
+    expectBox({0, 200, 200, 300});
+
+    // the corner is still as far from the cursor
+    m_selection.setCarried(false);
+    m_selection.move({10, 510});
+    expectBox({0, 200, 210, 310});
+}
+
+TEST_F(CSelectionTest, carryingEndsWithTheDrag) {
+    m_selection.press({100, 200});
+    m_selection.move({300, 500});
+    m_selection.setCarried(true);
+    m_selection.release();
+    expectBox({100, 200, 200, 300});
+
+    drag({800, 800}, {900, 900});
+    expectBox({800, 800, 100, 100});
+
+    m_selection.press({1000, 800});
+    m_selection.move({1100, 900});
+    m_selection.setCarried(true);
+    m_selection.move({1200, 900});
+    EXPECT_TRUE(m_selection.cancel());
+    expectBox({800, 800, 100, 100});
+}
+
+TEST_F(CSelectionTest, carryingIsIgnoredWithoutResizing) {
+    m_selection.setCarried(true);
+    drag({100, 200}, {300, 500});
+    expectBox({100, 200, 200, 300});
+
+    m_selection.press({200, 350});
+    m_selection.move({250, 350});
+    m_selection.setCarried(true);
+    m_selection.setCarried(false);
+    m_selection.move({300, 350});
+    expectBox({200, 200, 200, 300});
+}
+
 TEST_F(CSelectionTest, cancelPutsBackThePreviousOne) {
     const auto CANCEL_DRAG = [this](const Vector2D& from, const Vector2D& to) {
         m_selection.press(from);
