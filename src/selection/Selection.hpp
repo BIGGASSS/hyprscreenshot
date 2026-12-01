@@ -40,6 +40,9 @@ class CSelection {
 
     void clear();
 
+    // the one the cursor is on, or the one at the fallback if it didn't move yet. Ignored while dragging
+    void selectScreen(const Hyprutils::Math::Vector2D& fallback);
+
     // ignored while dragging, on whole screens, and if it doesn't fit
     void adjust(const Hyprutils::Math::CBox& box);
 
@@ -65,6 +68,9 @@ class CSelection {
     std::vector<Hyprutils::Math::CBox>   m_screens;
     Hyprutils::Math::CBox                m_bounds;
     std::optional<Hyprutils::Math::CBox> m_box;
+
+    // where it was last
+    std::optional<Hyprutils::Math::Vector2D> m_cursor;
 
     struct {
         eDragMode                 mode = DRAG_NONE;

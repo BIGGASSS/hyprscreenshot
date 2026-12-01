@@ -33,6 +33,7 @@ static CBox      boundsOf(const std::vector<CBox>& boxes) {
 void CSelection::setScreens(std::vector<CBox>&& screens) {
     m_screens = std::move(screens);
     m_bounds  = boundsOf(m_screens);
+    m_cursor.reset();
 
     clear();
 }
@@ -95,6 +96,8 @@ void CSelection::press(const Vector2D& pos) {
 }
 
 void CSelection::move(const Vector2D& pos) {
+    m_cursor = pos;
+
     if (m_drag.mode == DRAG_PENDING && m_drag.start.distance(pos) >= DRAG_THRESHOLD)
         m_drag.mode = DRAG_RESIZE;
 
@@ -135,6 +138,15 @@ bool CSelection::cancel() {
 void CSelection::clear() {
     m_box.reset();
     m_drag = {};
+
+    m_events.changed.emit();
+}
+
+void CSelection::selectScreen(const Vector2D& fallback) {
+    if (m_drag.mode != DRAG_NONE)
+        return;
+
+    selectScreenAt(m_cursor.value_or(fallback));
 
     m_events.changed.emit();
 }

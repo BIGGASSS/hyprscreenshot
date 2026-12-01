@@ -249,6 +249,31 @@ TEST_F(CSelectionTest, clear) {
     EXPECT_FALSE(m_selection.dragging());
 }
 
+TEST_F(CSelectionTest, selectScreen) {
+    m_selection.selectScreen({500, 500});
+    expectBox(LEFT_SCREEN);
+
+    // prefers the cursor
+    m_selection.move({2000, 500});
+    m_selection.selectScreen({500, 500});
+    expectBox(RIGHT_SCREEN);
+
+    // which might be on a screen that's gone
+    m_selection.setScreens({LEFT_SCREEN});
+    m_selection.selectScreen({500, 500});
+    expectBox(LEFT_SCREEN);
+}
+
+TEST_F(CSelectionTest, selectScreenIsIgnoredWhileDragging) {
+    m_selection.press({100, 200});
+    m_selection.selectScreen({500, 500});
+    EXPECT_FALSE(m_selection.box());
+
+    m_selection.move({300, 500});
+    m_selection.selectScreen({500, 500});
+    expectBox({100, 200, 200, 300});
+}
+
 TEST_F(CSelectionTest, adjust) {
     // nothing to adjust
     m_selection.adjust({100, 200, 50, 50});
