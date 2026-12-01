@@ -6,6 +6,7 @@
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 
+#include <cstdint>
 #include <vector>
 
 #include <hyprtoolkit/core/Input.hpp>
@@ -57,6 +58,10 @@ class COverlay {
   private:
     void initInput();
     void onKey(const Hyprtoolkit::Input::SKeyboardKeyEvent& event);
+
+    // with ctrl. Returns whether there is one for the key
+    bool onShortcut(uint32_t key, bool shift);
+    void triggerAction(eToolbarAction action);
     void onPress(const Hyprutils::Math::Vector2D& pos);
     bool startsNewSelection(const Hyprutils::Math::Vector2D& pos) const;
     void onRelease();

@@ -19,6 +19,7 @@
 #include <hyprtoolkit/window/Window.hpp>
 
 #include <xkbcommon/xkbcommon-keysyms.h>
+#include <xkbcommon/xkbcommon.h>
 
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
@@ -123,7 +124,14 @@ void COverlay::initInput() {
 }
 
 void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
-    switch (event.xkbKeysym) {
+    // caps lock, too
+    const auto KEY   = xkb_keysym_to_lower(event.xkbKeysym);
+    const bool SHIFT = event.modMask & Input::HT_MODIFIER_SHIFT;
+
+    if ((event.modMask & Input::HT_MODIFIER_CTRL) && onShortcut(KEY, SHIFT))
+        return;
+
+    switch (KEY) {
         case XKB_KEY_Escape:
             // not right away, it would be a shame to lose what was drawn
             if (m_tools->selected() != TOOL_POINTER)
@@ -132,26 +140,32 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
                 m_events.cancelled.emit();
             break;
         case XKB_KEY_Return:
-        case XKB_KEY_KP_Enter:
-            if (m_selection->box() && !m_selection->dragging())
-                m_events.action.emit(TOOLBAR_ACTION_COPY_AND_SAVE);
-            break;
-        case XKB_KEY_Left: onArrow({-1, 0}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
-        case XKB_KEY_Right: onArrow({1, 0}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
-        case XKB_KEY_Up: onArrow({0, -1}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
-        case XKB_KEY_Down: onArrow({0, 1}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
-        case XKB_KEY_z:
-        case XKB_KEY_Z: // caps lock, too
-            if (!(event.modMask & Input::HT_MODIFIER_CTRL))
-                break;
+        case XKB_KEY_KP_Enter: triggerAction(TOOLBAR_ACTION_COPY_AND_SAVE); break;
+        case XKB_KEY_Left: onArrow({-1, 0}, SHIFT); break;
+        case XKB_KEY_Right: onArrow({1, 0}, SHIFT); break;
+        case XKB_KEY_Up: onArrow({0, -1}, SHIFT); break;
+        case XKB_KEY_Down: onArrow({0, 1}, SHIFT); break;
+        default: break;
+    }
+}
 
-            if (event.modMask & Input::HT_MODIFIER_SHIFT)
+bool COverlay::onShortcut(uint32_t key, bool shift) {
+    switch (key) {
+        case XKB_KEY_c: triggerAction(TOOLBAR_ACTION_COPY); return true;
+        case XKB_KEY_s: triggerAction(TOOLBAR_ACTION_SAVE); return true;
+        case XKB_KEY_z:
+            if (shift)
                 m_annotations->redo();
             else
                 m_annotations->undo();
-            break;
-        default: break;
+            return true;
+        default: return false;
     }
+}
+
+void COverlay::triggerAction(eToolbarAction action) {
+    if (m_selection->box() && !m_selection->dragging())
+        m_events.action.emit(action);
 }
 
 void COverlay::onArrow(const Vector2D& direction, bool resize) {
