@@ -3,25 +3,31 @@
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 
+#include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Listener.hpp>
 #include <hyprutils/signal/Signal.hpp>
 
 namespace Hyprtoolkit {
+    class IBackend;
     class IWindow;
     class CImageElement;
 }
 
+class CSelection;
+class CSelectionView;
+
 // covers an output with what was captured of it
 class COverlay {
   public:
-    COverlay(const SCapture& capture);
+    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, const SCapture& capture);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
     COverlay(COverlay&&)      = delete;
 
     // false if layers are not supported
-    bool open();
+    bool                     open();
+    SP<Hyprtoolkit::IOutput> output() const;
 
     struct {
         // the user wants out
@@ -32,14 +38,23 @@ class COverlay {
     } m_events;
 
   private:
+    void initInput();
+    void update();
+
+    // to the layout of all outputs
+    Hyprutils::Math::Vector2D      toGlobal(const Hyprutils::Math::Vector2D& local) const;
+
+    SP<CSelection>                 m_selection;
     SCapture                       m_capture;
 
     SP<Hyprtoolkit::IWindow>       m_window;
     SP<Hyprtoolkit::CImageElement> m_image;
+    UP<CSelectionView>             m_selectionView;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener key;
         Hyprutils::Signal::CHyprSignalListener layerClosed;
         Hyprutils::Signal::CHyprSignalListener outputRemoved;
+        Hyprutils::Signal::CHyprSignalListener selectionChanged;
     } m_listeners;
 };

@@ -10,6 +10,7 @@ namespace Hyprtoolkit {
 }
 
 class COverlay;
+class CSelection;
 
 class CApp {
   public:
@@ -23,10 +24,13 @@ class CApp {
     void                      onCaptured(const std::vector<SCapture>& captures);
     void                      addOverlay(const SCapture& capture);
     void                      removeOverlay(WP<COverlay> overlay);
+    void                      resetSelection();
     void                      quit(int exitCode);
 
     SP<Hyprtoolkit::IBackend> m_backend;
     UP<CCapturer>             m_capturer;
+    SP<CSelection>            m_selection;
+    std::vector<SCapture>     m_captures;
     std::vector<SP<COverlay>> m_overlays;
 
     int                       m_exitCode = 0;

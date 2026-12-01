@@ -1,11 +1,16 @@
 #include "App.hpp"
 
 #include "../helpers/Logger.hpp"
+#include "../selection/Selection.hpp"
 #include "../ui/Overlay.hpp"
 
 #include <hyprtoolkit/core/Backend.hpp>
 
+#include <algorithm>
+#include <iterator>
+
 using namespace Hyprtoolkit;
+using namespace Hyprutils::Math;
 
 CApp::CApp()  = default;
 CApp::~CApp() = default;
@@ -39,7 +44,11 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         return;
     }
 
-    for (const auto& c : captures) {
+    m_captures  = captures;
+    m_selection = makeShared<CSelection>();
+    resetSelection();
+
+    for (const auto& c : m_captures) {
         addOverlay(c);
     }
 
@@ -54,7 +63,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::addOverlay(const SCapture& capture) {
-    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(capture));
+    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, capture));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
     OVERLAY->m_events.closed.listenStatic([this, weak = WP<COverlay>{OVERLAY}] {
@@ -64,11 +73,23 @@ void CApp::addOverlay(const SCapture& capture) {
 }
 
 void CApp::removeOverlay(WP<COverlay> overlay) {
-    if (std::erase_if(m_overlays, [&overlay](const auto& o) { return o == overlay; }) == 0)
+    const auto OVERLAY = overlay.lock();
+    if (!OVERLAY)
         return;
+
+    std::erase_if(m_captures, [&OVERLAY](const auto& c) { return c.output == OVERLAY->output(); });
+    std::erase(m_overlays, OVERLAY);
+
+    resetSelection();
 
     if (m_overlays.empty())
         quit(0);
+}
+
+void CApp::resetSelection() {
+    std::vector<CBox> screens;
+    std::ranges::transform(m_captures, std::back_inserter(screens), &SCapture::box);
+    m_selection->setScreens(std::move(screens));
 }
 
 void CApp::quit(int exitCode) {
@@ -77,6 +98,7 @@ void CApp::quit(int exitCode) {
     // not from a handler, whatever is calling us might get destroyed
     m_backend->addIdle([this] {
         m_overlays.clear();
+        m_captures.clear();
         m_backend->destroy();
     });
 }
