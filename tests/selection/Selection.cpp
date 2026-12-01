@@ -386,6 +386,23 @@ TEST_F(CSelectionTest, selectScreenIsIgnoredWhileDragging) {
     expectBox({100, 200, 200, 300});
 }
 
+TEST_F(CSelectionTest, select) {
+    m_selection.select({1800, 300, 200, 100});
+    expectBox({1800, 300, 200, 100});
+
+    m_selection.select({-100, -9000, 1e6, 1e6});
+    expectBox({0, -200, 3200, 2000});
+
+    m_selection.select({3200, 0, 100, 100});
+    EXPECT_FALSE(m_selection.box());
+
+    m_selection.press({100, 200});
+    m_selection.move({300, 500});
+    m_selection.select({500, 500, 50, 50});
+    EXPECT_FALSE(m_selection.dragging());
+    expectBox({500, 500, 50, 50});
+}
+
 TEST_F(CSelectionTest, adjust) {
     // nothing to adjust
     m_selection.adjust({100, 200, 50, 50});

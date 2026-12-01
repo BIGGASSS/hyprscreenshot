@@ -48,6 +48,9 @@ class CSelection {
     // the one the cursor is on, or the one at the fallback if it didn't move yet. Ignored while dragging
     void selectScreen(const Hyprutils::Math::Vector2D& fallback);
 
+    // cut off at the edges of the layout, and cleared if nothing is left
+    void select(const Hyprutils::Math::CBox& box);
+
     // ignored while dragging, on whole screens, and if it doesn't fit
     void adjust(const Hyprutils::Math::CBox& box);
 

@@ -172,6 +172,16 @@ void CSelection::selectScreen(const Vector2D& fallback) {
     m_events.changed.emit();
 }
 
+void CSelection::select(const CBox& box) {
+    m_box.reset();
+    m_drag = {};
+
+    if (const auto VISIBLE = box.intersection(m_bounds); !VISIBLE.empty())
+        m_box = VISIBLE;
+
+    m_events.changed.emit();
+}
+
 void CSelection::adjust(const CBox& box) {
     // these are the result of scaling back and forth
     constexpr double TOLERANCE = 0.001;
