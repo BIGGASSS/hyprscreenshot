@@ -1,6 +1,7 @@
 #include "App.hpp"
 
 #include "../annotation/Annotations.hpp"
+#include "../annotation/BlurredScreens.hpp"
 #include "../annotation/Tools.hpp"
 #include "../helpers/Logger.hpp"
 #include "../output/Annotate.hpp"
@@ -60,7 +61,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
     *m_captures   = captures;
     m_selection   = makeShared<CSelection>();
     m_annotations = makeShared<CAnnotations>();
-    m_tools       = makeShared<CTools>();
+    m_tools       = makeShared<CTools>(makeShared<CBlurredScreens>(m_captures));
     resetSelection();
 
     for (const auto& c : *m_captures) {

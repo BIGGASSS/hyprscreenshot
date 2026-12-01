@@ -240,7 +240,7 @@ void COverlay::updateBars() {
 
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
-    placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->selected() != TOOL_POINTER, occupied);
+    placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->usesColor(), occupied);
 
     m_toolbars = occupied;
 

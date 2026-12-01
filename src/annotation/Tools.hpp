@@ -10,6 +10,7 @@
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Signal.hpp>
 
+class CBlurredScreens;
 class IAnnotation;
 
 enum eTool : uint8_t {
@@ -19,13 +20,14 @@ enum eTool : uint8_t {
     TOOL_ARROW,
     TOOL_RECTANGLE,
     TOOL_ELLIPSE,
+    TOOL_BLUR,
     TOOL_COVER,
 };
 
 // what the cursor does right now
 class CTools {
   public:
-    CTools()  = default;
+    CTools(SP<CBlurredScreens> blurredScreens);
     ~CTools() = default;
 
     static const std::array<Hyprtoolkit::CHyprColor, 6> COLORS;
@@ -38,6 +40,9 @@ class CTools {
     eTool  selected() const;
     size_t selectedColor() const;
 
+    // whether the selected tool draws with the selected color
+    bool usesColor() const;
+
     // what the selected tool draws, nullptr if it doesn't
     UP<IAnnotation> annotate(const Hyprutils::Math::Vector2D& start) const;
 
@@ -46,6 +51,8 @@ class CTools {
     } m_events;
 
   private:
-    eTool  m_tool  = TOOL_POINTER;
-    size_t m_color = 0;
+    SP<CBlurredScreens> m_blurredScreens;
+
+    eTool               m_tool  = TOOL_POINTER;
+    size_t              m_color = 0;
 };

@@ -68,6 +68,21 @@ static void drawEllipse(cairo_t* cairo) {
     strokeOutline(cairo);
 }
 
+// dots that get smaller
+static void drawBlur(cairo_t* cairo) {
+    constexpr int    DOTS   = 4;
+    constexpr double RADIUS = 0.11;
+
+    for (int y = 0; y < DOTS; ++y) {
+        for (int x = 0; x < DOTS; ++x) {
+            cairo_new_sub_path(cairo);
+            cairo_arc(cairo, 0.14 + (x * 0.24), 0.14 + (y * 0.24), RADIUS - (x * 0.025), 0, std::numbers::pi * 2);
+        }
+    }
+
+    cairo_fill(cairo);
+}
+
 static void drawCover(cairo_t* cairo) {
     cairo_rectangle(cairo, 0.05, 0.15, 0.9, 0.7);
     cairo_fill(cairo);
@@ -88,8 +103,9 @@ struct SToolIcon {
 
 // from top to bottom
 constexpr std::array ICONS = {
-    SToolIcon{TOOL_POINTER, drawPointer},     SToolIcon{TOOL_PENCIL, drawPencil},   SToolIcon{TOOL_LINE, drawLine},   SToolIcon{TOOL_ARROW, drawArrow},
-    SToolIcon{TOOL_RECTANGLE, drawRectangle}, SToolIcon{TOOL_ELLIPSE, drawEllipse}, SToolIcon{TOOL_COVER, drawCover},
+    SToolIcon{.tool = TOOL_POINTER, .draw = drawPointer}, SToolIcon{.tool = TOOL_PENCIL, .draw = drawPencil},       SToolIcon{.tool = TOOL_LINE, .draw = drawLine},
+    SToolIcon{.tool = TOOL_ARROW, .draw = drawArrow},     SToolIcon{.tool = TOOL_RECTANGLE, .draw = drawRectangle}, SToolIcon{.tool = TOOL_ELLIPSE, .draw = drawEllipse},
+    SToolIcon{.tool = TOOL_BLUR, .draw = drawBlur},       SToolIcon{.tool = TOOL_COVER, .draw = drawCover},
 };
 
 CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) : m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL) {

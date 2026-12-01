@@ -1,6 +1,8 @@
 #include "Tools.hpp"
 #include "Annotation.hpp"
+#include "BlurredScreens.hpp"
 #include "shapes/Arrow.hpp"
+#include "shapes/Blur.hpp"
 #include "shapes/Cover.hpp"
 #include "shapes/Ellipse.hpp"
 #include "shapes/Freehand.hpp"
@@ -20,9 +22,17 @@ const std::array<CHyprColor, 6> CTools::COLORS = {
     CHyprColor{1.F, 1.F, 1.F, 1.F},       CHyprColor{0.F, 0.F, 0.F, 1.F},
 };
 
+CTools::CTools(SP<CBlurredScreens> blurredScreens) : m_blurredScreens(blurredScreens) {
+    ;
+}
+
 void CTools::select(eTool tool) {
     if (m_tool == tool)
         return;
+
+    // takes a bit, so only if it's needed
+    if (tool == TOOL_BLUR)
+        m_blurredScreens->prepare();
 
     m_tool = tool;
 
@@ -46,6 +56,10 @@ size_t CTools::selectedColor() const {
     return m_color;
 }
 
+bool CTools::usesColor() const {
+    return m_tool != TOOL_POINTER && m_tool != TOOL_BLUR;
+}
+
 UP<IAnnotation> CTools::annotate(const Vector2D& start) const {
     const SAnnotationStyle STYLE = {.color = COLORS[m_color], .width = STROKE_WIDTH};
 
@@ -56,6 +70,7 @@ UP<IAnnotation> CTools::annotate(const Vector2D& start) const {
         case TOOL_ARROW: return makeUnique<CArrow>(STYLE, start);
         case TOOL_RECTANGLE: return makeUnique<CRectangle>(STYLE, start);
         case TOOL_ELLIPSE: return makeUnique<CEllipse>(STYLE, start);
+        case TOOL_BLUR: return makeUnique<CBlur>(m_blurredScreens, start);
         case TOOL_COVER: return makeUnique<CCover>(STYLE, start);
     }
 
