@@ -236,8 +236,10 @@ void COverlay::onRightPress(const Vector2D& pos) {
 }
 
 void COverlay::onMouseMove(const Vector2D& pos) {
-    m_annotations->move(pos, m_backend->currentModifiers() & Input::HT_MODIFIER_SHIFT);
-    m_selection->move(pos);
+    const bool CONSTRAINED = m_backend->currentModifiers() & Input::HT_MODIFIER_SHIFT;
+
+    m_annotations->move(pos, CONSTRAINED);
+    m_selection->move(pos, CONSTRAINED);
 
     if (!m_selection->dragging())
         m_image->setPointerShape(shapeAt(pos));
