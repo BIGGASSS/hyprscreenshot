@@ -1,15 +1,17 @@
 #include "Toolbar.hpp"
 
+#include "../i18n/Engine.hpp"
+
 #include <hyprtoolkit/element/Button.hpp>
 
 using namespace Hyprtoolkit;
 
 static std::string labelFor(eToolbarAction action) {
     switch (action) {
-        case TOOLBAR_ACTION_COPY: return "Copy";
-        case TOOLBAR_ACTION_SAVE: return "Save";
-        case TOOLBAR_ACTION_COPY_AND_SAVE: return "Copy and save";
-        case TOOLBAR_ACTION_DONE: return "Done";
+        case TOOLBAR_ACTION_COPY: return I18n::engine()->localize(I18n::TXT_KEY_TOOLBAR_COPY);
+        case TOOLBAR_ACTION_SAVE: return I18n::engine()->localize(I18n::TXT_KEY_TOOLBAR_SAVE);
+        case TOOLBAR_ACTION_COPY_AND_SAVE: return I18n::engine()->localize(I18n::TXT_KEY_TOOLBAR_COPY_AND_SAVE);
+        case TOOLBAR_ACTION_DONE: return I18n::engine()->localize(I18n::TXT_KEY_TOOLBAR_DONE);
     }
 
     return "";
