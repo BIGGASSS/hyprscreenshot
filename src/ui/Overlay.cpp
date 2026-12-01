@@ -156,7 +156,7 @@ void COverlay::redrawAnnotations(const CBox& region) {
 
 void COverlay::updateToolbar() {
     const auto& SELECTED = m_selection->box();
-    const auto  BOX      = SELECTED && !m_selection->dragging() ? UI::placeToolbar(*SELECTED, m_selection->screens(), m_toolbar->bar().size()) : std::nullopt;
+    const auto  BOX = SELECTED && !m_selection->dragging() ? UI::placeToolbar(UI::TOOLBAR_SIDE_BOTTOM, *SELECTED, m_selection->screens(), m_toolbar->bar().size()) : std::nullopt;
 
     if (!BOX || !m_capture.box.containsPoint(BOX->pos())) {
         m_toolbar->bar().hide();

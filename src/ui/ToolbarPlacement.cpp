@@ -17,7 +17,7 @@ static CBox      clampTo(CBox box, const CBox& screen) {
     return box;
 }
 
-std::optional<CBox> UI::placeToolbar(const CBox& selection, const std::vector<CBox>& screens, const Vector2D& size) {
+static std::optional<CBox> screenFor(UI::eToolbarSide side, const CBox& selection, const std::vector<CBox>& screens) {
     std::vector<CBox> visible;
     std::ranges::copy_if(screens, std::back_inserter(visible), [&selection](const auto& s) { return !s.intersection(selection).empty(); });
 
@@ -25,17 +25,72 @@ std::optional<CBox> UI::placeToolbar(const CBox& selection, const std::vector<CB
         return std::nullopt;
 
     // the corner might not be on any
-    const auto CORNER = selection.extent();
-    const auto SCREEN = *std::ranges::min_element(visible, {}, [&CORNER](const auto& s) { return s.closestPoint(CORNER).distanceSq(CORNER); });
+    const auto END    = selection.extent();
+    const auto CORNER = side == UI::TOOLBAR_SIDE_BOTTOM ? END : Vector2D{END.x, selection.y};
 
-    const auto SCREEN_END = SCREEN.extent();
-    const auto END        = SCREEN.intersection(selection).extent();
+    return *std::ranges::min_element(visible, {}, [&CORNER](const auto& s) { return s.closestPoint(CORNER).distanceSq(CORNER); });
+}
 
-    if (END.y + GAP + size.y <= SCREEN_END.y)
-        return clampTo({{END.x - size.x, END.y + GAP}, size}, SCREEN);
+// the best one first
+static std::vector<Vector2D> positionsOutside(UI::eToolbarSide side, const CBox& selection, const Vector2D& size) {
+    const auto END = selection.extent();
 
-    if (END.x + GAP + size.x <= SCREEN_END.x)
-        return clampTo({{END.x + GAP, END.y - size.y}, size}, SCREEN);
+    switch (side) {
+        case UI::TOOLBAR_SIDE_BOTTOM: return {{END.x - size.x, END.y + GAP}, {END.x + GAP, END.y - size.y}};
+        case UI::TOOLBAR_SIDE_RIGHT: return {{END.x + GAP, selection.y}};
+        case UI::TOOLBAR_SIDE_TOP: return {{END.x - size.x, selection.y - GAP - size.y}};
+    }
 
-    return clampTo({END - size - Vector2D{GAP, GAP}, size}, SCREEN);
+    return {};
+}
+
+static Vector2D positionInside(UI::eToolbarSide side, const CBox& selection, const Vector2D& size) {
+    const auto   END = selection.extent();
+    const double X   = END.x - size.x - GAP;
+
+    return {X, side == UI::TOOLBAR_SIDE_BOTTOM ? END.y - size.y - GAP : selection.y + GAP};
+}
+
+static bool overlapsAny(const CBox& box, const std::vector<CBox>& others) {
+    return std::ranges::any_of(others, [&box](const auto& o) { return o.overlaps(box); });
+}
+
+// next to what's in the way, whichever is the closest
+static CBox moveAway(const CBox& box, const CBox& screen, const std::vector<CBox>& occupied) {
+    std::optional<CBox> best;
+
+    for (const auto& o : occupied) {
+        const auto END = o.extent();
+
+        for (const auto& pos : std::vector<Vector2D>{{o.x - GAP - box.w, box.y}, {END.x + GAP, box.y}, {box.x, o.y - GAP - box.h}, {box.x, END.y + GAP}}) {
+            const auto MOVED = clampTo({pos, box.size()}, screen);
+
+            if (!overlapsAny(MOVED, occupied) && (!best || MOVED.pos().distanceSq(box.pos()) < best->pos().distanceSq(box.pos())))
+                best = MOVED;
+        }
+    }
+
+    return best.value_or(box);
+}
+
+std::optional<CBox> UI::placeToolbar(eToolbarSide side, const CBox& selection, const std::vector<CBox>& screens, const Vector2D& size, const std::vector<CBox>& occupied) {
+    const auto SCREEN = screenFor(side, selection, screens);
+    if (!SCREEN)
+        return std::nullopt;
+
+    const auto VISIBLE = SCREEN->intersection(selection);
+
+    // if it doesn't fit, clamping puts it onto the selection
+    const auto KEEP_FREE = VISIBLE.copy().expand(GAP - 1);
+
+    for (const auto& pos : positionsOutside(side, VISIBLE, size)) {
+        const auto BOX = clampTo({pos, size}, *SCREEN);
+
+        if (!KEEP_FREE.overlaps(BOX) && !overlapsAny(BOX, occupied))
+            return BOX;
+    }
+
+    const auto INSIDE = clampTo({positionInside(side, VISIBLE, size), size}, *SCREEN);
+
+    return overlapsAny(INSIDE, occupied) ? moveAway(INSIDE, *SCREEN, occupied) : INSIDE;
 }

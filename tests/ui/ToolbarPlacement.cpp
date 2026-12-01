@@ -2,18 +2,22 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 using namespace Hyprutils::Math;
 
 static const CBox     LEFT_SCREEN  = {0, 0, 1000, 1000};
 static const CBox     RIGHT_SCREEN = {1000, 200, 1000, 500};
 static const Vector2D SIZE         = {200, 40};
+static const Vector2D TOOLS_SIZE   = {40, 70};
 
-static void           expectPlaced(const CBox& selection, const Vector2D& pos) {
-    const auto BOX = UI::placeToolbar(selection, {LEFT_SCREEN, RIGHT_SCREEN}, SIZE);
+static void           expectPlaced(const CBox& selection, const Vector2D& pos, UI::eToolbarSide side = UI::TOOLBAR_SIDE_BOTTOM, const Vector2D& size = SIZE,
+                                   const std::vector<CBox>& occupied = {}) {
+    const auto BOX = UI::placeToolbar(side, selection, {LEFT_SCREEN, RIGHT_SCREEN}, size, occupied);
 
     ASSERT_TRUE(BOX);
     EXPECT_EQ(BOX->pos(), pos) << BOX->x << " " << BOX->y;
-    EXPECT_EQ(BOX->size(), SIZE);
+    EXPECT_EQ(BOX->size(), size);
 }
 
 TEST(ToolbarPlacement, below) {
@@ -49,5 +53,67 @@ TEST(ToolbarPlacement, touchingAnotherScreenIsNotOnIt) {
 }
 
 TEST(ToolbarPlacement, notOnAnyScreen) {
-    EXPECT_FALSE(UI::placeToolbar({1500, 800, 100, 100}, {LEFT_SCREEN, RIGHT_SCREEN}, SIZE));
+    EXPECT_FALSE(UI::placeToolbar(UI::TOOLBAR_SIDE_BOTTOM, {1500, 800, 100, 100}, {LEFT_SCREEN, RIGHT_SCREEN}, SIZE));
+}
+
+TEST(ToolbarPlacement, right) {
+    expectPlaced({100, 100, 500, 500}, {610, 100}, UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE);
+
+    // inside
+    expectPlaced({100, 100, 890, 500}, {940, 110}, UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE);
+    expectPlaced(LEFT_SCREEN, {950, 10}, UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE);
+
+    // stays on the screen
+    expectPlaced({100, 980, 500, 10}, {610, 930}, UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE);
+}
+
+TEST(ToolbarPlacement, top) {
+    expectPlaced({100, 100, 500, 500}, {400, 50}, UI::TOOLBAR_SIDE_TOP);
+
+    // inside
+    expectPlaced({100, 20, 500, 500}, {390, 30}, UI::TOOLBAR_SIDE_TOP);
+}
+
+TEST(ToolbarPlacement, spanningTopIsOnTheScreenWithTheTopCorner) {
+    expectPlaced({500, 300, 1000, 600}, {1300, 250}, UI::TOOLBAR_SIDE_TOP);
+    expectPlaced({500, 300, 1000, 600}, {1510, 300}, UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE);
+}
+
+// places all of them, and checks that they're fine together
+static void expectNoOverlaps(const CBox& selection) {
+    const std::vector<CBox>                                  SCREENS = {LEFT_SCREEN, RIGHT_SCREEN};
+    const std::vector<std::pair<UI::eToolbarSide, Vector2D>> BARS    = {{UI::TOOLBAR_SIDE_BOTTOM, SIZE}, {UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE}, {UI::TOOLBAR_SIDE_TOP, SIZE}};
+
+    std::vector<CBox>                                        placed;
+
+    for (const auto& [side, size] : BARS) {
+        const auto BOX = UI::placeToolbar(side, selection, SCREENS, size, placed);
+        ASSERT_TRUE(BOX);
+
+        for (const auto& p : placed) {
+            EXPECT_FALSE(p.overlaps(*BOX)) << selection.x << " " << selection.y << " " << selection.w << " " << selection.h << ": " << side;
+        }
+
+        EXPECT_TRUE(std::ranges::any_of(SCREENS, [&BOX](const auto& s) { return s.intersection(*BOX) == *BOX; }));
+        placed.emplace_back(*BOX);
+    }
+}
+
+TEST(ToolbarPlacement, neverOverlapEachOther) {
+    expectNoOverlaps(LEFT_SCREEN);
+    expectNoOverlaps(RIGHT_SCREEN);
+
+    for (double x = 0; x < 2000; x += 45) {
+        for (double y = 200; y < 700; y += 45) {
+            for (const auto& size : std::vector<Vector2D>{{1, 1}, {50, 20}, {20, 300}, {900, 30}, {500, 450}}) {
+                const auto VISIBLE = CBox{{x, y}, size}.intersection({0, 0, 2000, 1000});
+                expectNoOverlaps(VISIBLE);
+            }
+        }
+    }
+}
+
+TEST(ToolbarPlacement, insideMovesToTheClosestFreeSpace) {
+    // the colors on a whole screen, to the left of the tools
+    expectPlaced(LEFT_SCREEN, {740, 10}, UI::TOOLBAR_SIDE_TOP, SIZE, {{950, 10, 40, 70}});
 }
