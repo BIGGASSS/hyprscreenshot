@@ -12,6 +12,7 @@ A simple screenshot utility for Wayland compositors written in hyprtoolkit
 - Notifying of the result
 - Capturing a region, a monitor or everything without interaction
 - Writing the image to stdout
+- Live preview of the text in the selection (OCR)
 
 See `--help` for more, or the wiki.
 
@@ -27,3 +28,6 @@ Dependencies:
 - hyprutils
 - cairo
 - libpng
+
+Optional:
+- tesseract, for OCR. The library is a lot faster than the binary, which is only used if there is no library
