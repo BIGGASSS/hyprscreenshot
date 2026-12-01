@@ -23,7 +23,7 @@ namespace Hyprtoolkit {
 }
 
 class CAnnotations;
-class CColorBar;
+class CStyleBar;
 class CSelection;
 class CSelectionView;
 class CSizeLabel;
@@ -87,7 +87,7 @@ class COverlay {
     UP<CSelectionView>              m_selectionView;
     UP<CToolbar>                    m_toolbar;
     UP<CToolsBar>                   m_toolsBar;
-    UP<CColorBar>                   m_colorBar;
+    UP<CStyleBar>                   m_styleBar;
     UP<CSizeLabel>                  m_sizeLabel;
 
     // what can be clicked, on all screens

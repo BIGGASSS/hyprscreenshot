@@ -12,9 +12,7 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-constexpr double STROKE_WIDTH = 4;
-
-constexpr float  HIGHLIGHTER_ALPHA = 0.4F;
+constexpr float HIGHLIGHTER_ALPHA = 0.4F;
 
 // times the width
 constexpr double                HIGHLIGHTER_SIZE = 5;
@@ -59,6 +57,15 @@ void CTools::selectColor(size_t color) {
     m_events.changed.emit();
 }
 
+void CTools::selectWidth(size_t width) {
+    if (m_width == width || width >= WIDTHS.size())
+        return;
+
+    m_width = width;
+
+    m_events.changed.emit();
+}
+
 eTool CTools::selected() const {
     return m_tool;
 }
@@ -67,12 +74,20 @@ size_t CTools::selectedColor() const {
     return m_color;
 }
 
+size_t CTools::selectedWidth() const {
+    return m_width;
+}
+
 bool CTools::usesColor() const {
     return m_tool != TOOL_POINTER && m_tool != TOOL_BLUR;
 }
 
+bool CTools::usesWidth() const {
+    return usesColor() && m_tool != TOOL_COVER;
+}
+
 UP<IAnnotation> CTools::annotate(const Vector2D& start) const {
-    const SAnnotationStyle STYLE = {.color = COLORS[m_color], .width = STROKE_WIDTH};
+    const SAnnotationStyle STYLE = {.color = COLORS[m_color], .width = WIDTHS[m_width]};
 
     switch (m_tool) {
         case TOOL_POINTER: return nullptr;

@@ -19,6 +19,9 @@ class CBarButton {
     // draws onto a square with sides of 1
     using DrawFn = std::function<void(cairo_t*)>;
 
+    // for drawing with the color of text
+    static DrawFn withTextColor(SP<Hyprtoolkit::IBackend> backend, DrawFn&& draw);
+
     CBarButton(SP<Hyprtoolkit::IBackend> backend, DrawFn&& draw, std::function<void()>&& onClick);
     ~CBarButton() = default;
 

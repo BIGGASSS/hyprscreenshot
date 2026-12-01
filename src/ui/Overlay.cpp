@@ -1,5 +1,5 @@
 #include "Overlay.hpp"
-#include "ColorBar.hpp"
+#include "StyleBar.hpp"
 #include "SelectionView.hpp"
 #include "SizeLabel.hpp"
 #include "ToolsBar.hpp"
@@ -75,7 +75,7 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
 
     m_toolsBar  = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
-    m_colorBar  = makeUnique<CColorBar>(backend, m_window->m_rootElement, m_tools);
+    m_styleBar  = makeUnique<CStyleBar>(backend, m_window->m_rootElement, m_tools);
     m_sizeLabel = makeUnique<CSizeLabel>(backend, m_window->m_rootElement);
 
     initInput();
@@ -240,7 +240,7 @@ void COverlay::updateBars() {
 
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
-    placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->usesColor(), occupied);
+    placeBar(m_styleBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->usesColor(), occupied);
 
     m_toolbars = occupied;
 

@@ -11,10 +11,11 @@
 
 class CTools;
 
-class CColorBar {
+// colors and widths
+class CStyleBar {
   public:
-    CColorBar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent, SP<CTools> tools);
-    ~CColorBar() = default;
+    CStyleBar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent, SP<CTools> tools);
+    ~CStyleBar() = default;
 
     CFloatingBar& bar();
 
@@ -25,7 +26,10 @@ class CColorBar {
     CFloatingBar m_bar;
 
     // same order as the colors
-    std::vector<UP<CBarButton>> m_buttons;
+    std::vector<UP<CBarButton>> m_colors;
+
+    // same order as the widths
+    std::vector<UP<CBarButton>> m_widths;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener changed;

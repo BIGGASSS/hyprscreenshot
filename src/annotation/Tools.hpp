@@ -33,16 +33,24 @@ class CTools {
 
     static const std::array<Hyprtoolkit::CHyprColor, 6> COLORS;
 
-    void                                                select(eTool tool);
+    // from thin to thick
+    static constexpr std::array<double, 3> WIDTHS = {2, 4, 8};
+
+    void                                   select(eTool tool);
 
     // an index into COLORS
-    void   selectColor(size_t color);
+    void selectColor(size_t color);
+
+    // an index into WIDTHS
+    void   selectWidth(size_t width);
 
     eTool  selected() const;
     size_t selectedColor() const;
+    size_t selectedWidth() const;
 
-    // whether the selected tool draws with the selected color
+    // whether the selected tool draws with what's selected
     bool usesColor() const;
+    bool usesWidth() const;
 
     // what the selected tool draws, nullptr if it doesn't
     UP<IAnnotation> annotate(const Hyprutils::Math::Vector2D& start) const;
@@ -56,4 +64,5 @@ class CTools {
 
     eTool               m_tool  = TOOL_POINTER;
     size_t              m_color = 0;
+    size_t              m_width = 1;
 };

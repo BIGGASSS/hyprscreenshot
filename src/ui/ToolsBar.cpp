@@ -6,7 +6,6 @@
 #include <vector>
 
 #include <hyprtoolkit/core/Backend.hpp>
-#include <hyprtoolkit/palette/Palette.hpp>
 
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
@@ -98,14 +97,6 @@ static void drawCover(cairo_t* cairo) {
     cairo_fill(cairo);
 }
 
-static CBarButton::DrawFn withTextColor(const SP<IBackend>& backend, void (*draw)(cairo_t*)) {
-    return [weak = WP<IBackend>{backend}, draw](cairo_t* cairo) {
-        const auto COLOR = weak->getPalette()->m_colors.text;
-        cairo_set_source_rgba(cairo, COLOR.r, COLOR.g, COLOR.b, COLOR.a);
-        draw(cairo);
-    };
-}
-
 struct SToolIcon {
     eTool tool             = TOOL_POINTER;
     void (*draw)(cairo_t*) = nullptr;
@@ -120,7 +111,7 @@ constexpr std::array ICONS = {
 
 CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) : m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL) {
     for (const auto& [tool, draw] : ICONS) {
-        auto button = makeUnique<CBarButton>(backend, withTextColor(backend, draw), [this, tool] { m_tools->select(tool); });
+        auto button = makeUnique<CBarButton>(backend, CBarButton::withTextColor(backend, draw), [this, tool] { m_tools->select(tool); });
 
         m_bar.add(button->element());
         m_buttons.emplace_back(SToolButton{.tool = tool, .button = std::move(button)});

@@ -8,8 +8,16 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-constexpr double SIZE   = 30;
-constexpr double MARGIN = 6;
+constexpr double   SIZE   = 30;
+constexpr double   MARGIN = 6;
+
+CBarButton::DrawFn CBarButton::withTextColor(SP<IBackend> backend, DrawFn&& draw) {
+    return [weak = WP<IBackend>{backend}, draw = std::move(draw)](cairo_t* cairo) {
+        const auto COLOR = weak->getPalette()->m_colors.text;
+        cairo_set_source_rgba(cairo, COLOR.r, COLOR.g, COLOR.b, COLOR.a);
+        draw(cairo);
+    };
+}
 
 CBarButton::CBarButton(SP<IBackend> backend, DrawFn&& draw, std::function<void()>&& onClick) {
     const auto WEAK = WP<IBackend>{backend};
