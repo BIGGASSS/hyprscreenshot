@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ScrollSteps.hpp"
 #include "Toolbar.hpp"
 #include "ToolbarPlacement.hpp"
 
@@ -96,6 +97,8 @@ class COverlay {
     UP<CToolsBar>                   m_toolsBar;
     UP<CStyleBar>                   m_styleBar;
     UP<CSizeLabel>                  m_sizeLabel;
+
+    CScrollSteps                    m_scrollSteps;
 
     // what can be clicked, on all screens
     std::vector<Hyprutils::Math::CBox> m_toolbars;

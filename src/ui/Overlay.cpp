@@ -131,6 +131,8 @@ void COverlay::initInput() {
 
     m_image->setMouseMove([this](const Vector2D& local) { onMouseMove(toGlobal(local)); });
 
+    m_image->setMouseAxis2([this](const Input::SAxisEvent& event) { m_tools->stepWidth(m_scrollSteps.add(event)); });
+
     // the release might never reach us
     m_image->setMouseLeave([this] { onRelease(); });
 }
