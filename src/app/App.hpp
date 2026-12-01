@@ -21,6 +21,10 @@ namespace Hyprtoolkit {
     struct SPixelBuffer;
 }
 
+namespace OCR {
+    class CLiveText;
+}
+
 class CAnnotations;
 class COverlay;
 class CSelection;
@@ -77,6 +81,7 @@ class CApp {
     SP<CSelection>            m_selection;
     SP<CAnnotations>          m_annotations;
     SP<CTools>                m_tools;
+    SP<OCR::CLiveText>        m_liveText;
     SP<std::vector<SCapture>> m_captures = makeShared<std::vector<SCapture>>();
     std::vector<SP<COverlay>> m_overlays;
 

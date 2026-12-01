@@ -5,6 +5,7 @@
 #include "../annotation/Tools.hpp"
 #include "../helpers/Logger.hpp"
 #include "../helpers/OS.hpp"
+#include "../ocr/LiveText.hpp"
 #include "../output/Annotate.hpp"
 #include "../output/Cairo.hpp"
 #include "../output/Clipboard.hpp"
@@ -99,7 +100,7 @@ void CApp::finishTarget(const STarget& target) {
 
 void CApp::addOverlay(const SCapture& capture) {
     const auto& AVAILABLE = m_options.stdoutFD.isValid() ? STDOUT_ACTIONS : ACTIONS;
-    const auto  OVERLAY   = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, AVAILABLE));
+    const auto  OVERLAY   = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, AVAILABLE, m_liveText));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { cancel(); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });

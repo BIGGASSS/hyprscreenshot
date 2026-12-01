@@ -8,6 +8,7 @@
 #include "../capture/Capturer.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <hyprtoolkit/core/Input.hpp>
@@ -24,8 +25,13 @@ namespace Hyprtoolkit {
     class CImageElement;
 }
 
+namespace OCR {
+    class CLiveText;
+}
+
 class CAnnotations;
 class CStyleBar;
+class COCRBox;
 class CSelection;
 class CSelectionView;
 class CSizeLabel;
@@ -35,9 +41,9 @@ class CToolsBar;
 // covers an output with what was captured of it
 class COverlay {
   public:
-    // the last action is the one for enter
+    // the last action is the one for enter. No text is shown without liveText
     COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures,
-             const SCapture& capture, const std::vector<eToolbarAction>& actions);
+             const SCapture& capture, const std::vector<eToolbarAction>& actions, SP<OCR::CLiveText> liveText);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
@@ -52,6 +58,9 @@ class COverlay {
         Hyprutils::Signal::CSignalT<>               cancelled;
 
         Hyprutils::Signal::CSignalT<eToolbarAction> action;
+
+        // what was recognized
+        Hyprutils::Signal::CSignalT<> copyText;
 
         // the output or the layer are gone
         Hyprutils::Signal::CSignalT<> closed;
@@ -77,9 +86,12 @@ class COverlay {
     void updateBars();
     bool barsVisible() const;
     void updateSizeLabel(std::vector<Hyprutils::Math::CBox>& occupied);
+    void updateOCRBox(std::vector<Hyprutils::Math::CBox>& occupied);
 
-    // shows the bar if it's on this screen, and adds it to what's occupied
-    void                       placeBar(CFloatingBar& bar, UI::eToolbarSide side, bool visible, std::vector<Hyprutils::Math::CBox>& occupied);
+    void placeBar(CFloatingBar& bar, UI::eToolbarSide side, bool visible, std::vector<Hyprutils::Math::CBox>& occupied);
+
+    // only if it's on this screen, but always adds it to what's occupied
+    void                       showBar(CFloatingBar& bar, const std::optional<Hyprutils::Math::CBox>& box, std::vector<Hyprutils::Math::CBox>& occupied);
     Hyprtoolkit::ePointerShape shapeAt(const Hyprutils::Math::Vector2D& pos) const;
 
     // to the layout of all outputs
@@ -92,6 +104,7 @@ class COverlay {
     SP<std::vector<SCapture>>       m_captures; // of all screens
     SCapture                        m_capture;
     std::vector<eToolbarAction>     m_actions;
+    SP<OCR::CLiveText>              m_liveText;
 
     SP<Hyprtoolkit::IWindow>        m_window;
     SP<Hyprtoolkit::CImageElement>  m_image;
@@ -101,6 +114,7 @@ class COverlay {
     UP<CToolsBar>                   m_toolsBar;
     UP<CStyleBar>                   m_styleBar;
     UP<CSizeLabel>                  m_sizeLabel;
+    UP<COCRBox>                     m_ocrBox;
 
     CScrollSteps                    m_scrollSteps;
 
@@ -113,7 +127,9 @@ class COverlay {
         Hyprutils::Signal::CHyprSignalListener key;
         Hyprutils::Signal::CHyprSignalListener layerClosed;
         Hyprutils::Signal::CHyprSignalListener outputRemoved;
+        Hyprutils::Signal::CHyprSignalListener copyText;
         Hyprutils::Signal::CHyprSignalListener selectionChanged;
+        Hyprutils::Signal::CHyprSignalListener textChanged;
         Hyprutils::Signal::CHyprSignalListener toolsChanged;
     } m_listeners;
 };

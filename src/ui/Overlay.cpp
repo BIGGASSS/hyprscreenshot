@@ -1,4 +1,5 @@
 #include "Overlay.hpp"
+#include "OCRBox.hpp"
 #include "StyleBar.hpp"
 #include "SelectionView.hpp"
 #include "SizeLabel.hpp"
@@ -8,6 +9,7 @@
 #include "../annotation/Annotations.hpp"
 #include "../annotation/DrawTarget.hpp"
 #include "../annotation/Tools.hpp"
+#include "../ocr/LiveText.hpp"
 #include "../output/Geometry.hpp"
 #include "../selection/Selection.hpp"
 
@@ -52,8 +54,8 @@ static std::optional<size_t> toolIndexFor(uint32_t key) {
 }
 
 COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture,
-                   const std::vector<eToolbarAction>& actions) :
-    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture), m_actions(actions) {
+                   const std::vector<eToolbarAction>& actions, SP<OCR::CLiveText> liveText) :
+    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture), m_actions(actions), m_liveText(liveText) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -102,6 +104,14 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_listeners.toolsChanged       = m_tools->m_events.changed.listen([this] { updateBars(); });
     m_listeners.layerClosed        = m_window->m_events.layerClosed.listen([this] { m_events.closed.emit(); });
     m_listeners.outputRemoved      = m_capture.output->m_events.removed.listen([this] { m_events.closed.emit(); });
+
+    if (!m_liveText)
+        return;
+
+    m_ocrBox = makeUnique<COCRBox>(backend, m_window->m_rootElement);
+
+    m_listeners.copyText    = m_ocrBox->m_events.copy.forward(m_events.copyText);
+    m_listeners.textChanged = m_liveText->m_events.changed.listen([this] { updateBars(); });
 }
 
 COverlay::~COverlay() {
@@ -291,6 +301,7 @@ void COverlay::updateBars() {
     m_toolbars = occupied;
 
     updateSizeLabel(occupied);
+    updateOCRBox(occupied);
 }
 
 void COverlay::updateSizeLabel(std::vector<CBox>& occupied) {
@@ -302,18 +313,50 @@ void COverlay::updateSizeLabel(std::vector<CBox>& occupied) {
     placeBar(m_sizeLabel->bar(), UI::TOOLBAR_SIDE_TOP_LEFT, GEOMETRY.has_value(), occupied);
 }
 
-void COverlay::placeBar(CFloatingBar& bar, UI::eToolbarSide side, bool visible, std::vector<CBox>& occupied) {
-    const auto BOX = visible ? UI::placeToolbar(side, *m_selection->box(), m_selection->screens(), bar.size(), occupied) : std::nullopt;
+void COverlay::updateOCRBox(std::vector<CBox>& occupied) {
+    if (!m_ocrBox)
+        return;
 
-    if (!BOX) {
+    auto&       bar = m_ocrBox->bar();
+    const auto& BOX = m_selection->box();
+
+    if (!BOX || !m_liveText->text()) {
         bar.hide();
         return;
     }
 
-    occupied.emplace_back(*BOX);
+    m_ocrBox->setText(*m_liveText->text());
+    m_ocrBox->setCompact(false);
 
-    if (m_capture.box.containsPoint(BOX->pos()))
-        bar.show(BOX->pos() - m_capture.box.pos());
+    auto placed = UI::placeOutside(UI::TOOLBAR_SIDE_LEFT, *BOX, m_selection->screens(), bar.size(), occupied);
+
+    // what it says can be seen below it
+    if (!placed && barsVisible() && m_ocrBox->copyable()) {
+        m_ocrBox->setCompact(true);
+        placed = UI::placeToolbar(UI::TOOLBAR_SIDE_LEFT, *BOX, m_selection->screens(), bar.size(), occupied);
+    }
+
+    showBar(bar, placed, occupied);
+
+    if (placed && barsVisible())
+        m_toolbars.emplace_back(*placed);
+}
+
+void COverlay::placeBar(CFloatingBar& bar, UI::eToolbarSide side, bool visible, std::vector<CBox>& occupied) {
+    const auto BOX = visible ? UI::placeToolbar(side, *m_selection->box(), m_selection->screens(), bar.size(), occupied) : std::nullopt;
+    showBar(bar, BOX, occupied);
+}
+
+void COverlay::showBar(CFloatingBar& bar, const std::optional<CBox>& box, std::vector<CBox>& occupied) {
+    if (!box) {
+        bar.hide();
+        return;
+    }
+
+    occupied.emplace_back(*box);
+
+    if (m_capture.box.containsPoint(box->pos()))
+        bar.show(box->pos() - m_capture.box.pos());
     else
         bar.hide();
 }
