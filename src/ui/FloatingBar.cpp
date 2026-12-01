@@ -12,14 +12,14 @@ using namespace Hyprutils::Math;
 constexpr double    PADDING = 6;
 constexpr size_t    GAP     = 6;
 
-static SP<IElement> makeLayout(CFloatingBar::eDirection direction) {
+static SP<IElement> makeLayout(CFloatingBar::eDirection direction, eLayoutAlign align) {
     if (direction == CFloatingBar::DIRECTION_VERTICAL)
-        return CColumnLayoutBuilder::begin()->gap(GAP)->size({CDynamicSize::HT_SIZE_AUTO, CDynamicSize::HT_SIZE_AUTO, {1, 1}})->commence();
+        return CColumnLayoutBuilder::begin()->gap(GAP)->align(align)->size({CDynamicSize::HT_SIZE_AUTO, CDynamicSize::HT_SIZE_AUTO, {1, 1}})->commence();
 
-    return CRowLayoutBuilder::begin()->gap(GAP)->size({CDynamicSize::HT_SIZE_AUTO, CDynamicSize::HT_SIZE_AUTO, {1, 1}})->commence();
+    return CRowLayoutBuilder::begin()->gap(GAP)->align(align)->size({CDynamicSize::HT_SIZE_AUTO, CDynamicSize::HT_SIZE_AUTO, {1, 1}})->commence();
 }
 
-CFloatingBar::CFloatingBar(SP<IBackend> backend, SP<IElement> parent, eDirection direction) : m_layout(makeLayout(direction)) {
+CFloatingBar::CFloatingBar(SP<IBackend> backend, SP<IElement> parent, eDirection direction, eLayoutAlign align) : m_layout(makeLayout(direction, align)) {
     const auto WEAK = WP<IBackend>{backend};
 
     m_background = CRectangleBuilder::begin()

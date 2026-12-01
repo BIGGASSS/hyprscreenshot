@@ -4,6 +4,7 @@
 
 #include <cstdint>
 
+#include <hyprtoolkit/types/LayoutTypes.hpp>
 #include <hyprutils/math/Vector2D.hpp>
 
 namespace Hyprtoolkit {
@@ -21,7 +22,7 @@ class CFloatingBar {
     };
 
     // hidden at first
-    CFloatingBar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent, eDirection direction);
+    CFloatingBar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent, eDirection direction, Hyprtoolkit::eLayoutAlign align = Hyprtoolkit::HT_LAYOUT_ALIGN_CENTER);
     ~CFloatingBar() = default;
 
     void add(SP<Hyprtoolkit::IElement> element);
