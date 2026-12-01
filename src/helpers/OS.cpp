@@ -9,6 +9,7 @@
 #include <system_error>
 
 #include <fcntl.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
 using namespace Hyprutils::OS;
@@ -42,6 +43,20 @@ std::expected<CFileDescriptor, std::string> OS::claimStdout() {
 
     if (dup2(STDERR_FILENO, STDOUT_FILENO) < 0)
         return lastError("couldn't redirect stdout");
+
+    return fd;
+}
+
+std::expected<CFileDescriptor, std::string> OS::memfdWith(std::span<const uint8_t> data) {
+    CFileDescriptor fd{memfd_create("hyprscreenshot", MFD_CLOEXEC)};
+    if (!fd.isValid())
+        return lastError("couldn't create a memfd");
+
+    if (const auto WRITTEN = writeAll(fd.get(), data); !WRITTEN)
+        return std::unexpected(WRITTEN.error());
+
+    if (lseek(fd.get(), 0, SEEK_SET) < 0)
+        return lastError("couldn't seek a memfd");
 
     return fd;
 }

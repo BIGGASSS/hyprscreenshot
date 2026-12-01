@@ -18,6 +18,9 @@ namespace OS {
     // everything else that's printed goes to stderr from now on. Fails if it's a terminal
     std::expected<Hyprutils::OS::CFileDescriptor, std::string> claimStdout();
 
+    // for reading it from the start
+    std::expected<Hyprutils::OS::CFileDescriptor, std::string> memfdWith(std::span<const uint8_t> data);
+
     // waits until it's all written
     std::expected<void, std::string> writeAll(int fd, std::span<const uint8_t> data);
 }
