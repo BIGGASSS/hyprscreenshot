@@ -24,11 +24,10 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
     deps
     REQUIRED
     IMPORTED_TARGET
-    libpipewire-0.3
     hyprtoolkit
     pixman-1
     libdrm
-    hyprutils>=0.10.2
+    hyprutils>=0.14.2
   )
 
   set(CMAKE_CXX_STANDARD 23)

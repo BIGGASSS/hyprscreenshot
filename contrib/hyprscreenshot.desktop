@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Screenshot
+Comment=Take a screenshot
+Exec=hyprscreenshot
+Icon=applets-screenshooter
+Terminal=false
+Type=Application
+Categories=Utility;Graphics;
+Keywords=hyprscreenshot;Screenshot;Capture;Screen;Snip;Print;
