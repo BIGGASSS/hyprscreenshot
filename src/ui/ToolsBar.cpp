@@ -126,6 +126,11 @@ CFloatingBar& CToolsBar::bar() {
     return m_bar;
 }
 
+void CToolsBar::select(size_t index) {
+    if (index < m_buttons.size())
+        m_tools->select(m_buttons[index].tool);
+}
+
 void CToolsBar::update() {
     for (const auto& [tool, button] : m_buttons) {
         button->setSelected(m_tools->selected() == tool);

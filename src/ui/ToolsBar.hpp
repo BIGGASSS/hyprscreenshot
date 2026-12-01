@@ -6,6 +6,7 @@
 #include "../annotation/Tools.hpp"
 #include "../helpers/Memory.hpp"
 
+#include <cstddef>
 #include <vector>
 
 #include <hyprutils/signal/Listener.hpp>
@@ -16,6 +17,9 @@ class CToolsBar {
     ~CToolsBar() = default;
 
     CFloatingBar& bar();
+
+    // in the order they're shown in. Ignored if there is no such tool
+    void select(size_t index);
 
   private:
     void         update();

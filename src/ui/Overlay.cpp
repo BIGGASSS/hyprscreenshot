@@ -18,6 +18,8 @@
 #include <hyprtoolkit/element/Image.hpp>
 #include <hyprtoolkit/window/Window.hpp>
 
+#include <optional>
+
 #include <xkbcommon/xkbcommon-keysyms.h>
 #include <xkbcommon/xkbcommon.h>
 
@@ -36,6 +38,16 @@ static ePointerShape shapeFor(eResizeEdge edges) {
         case HT_RESIZE_EDGE_BOTTOM_LEFT: return HT_POINTER_RESIZE_NESW;
         default: return HT_POINTER_CROSSHAIR;
     }
+}
+
+static std::optional<size_t> toolIndexFor(uint32_t key) {
+    if (key >= XKB_KEY_1 && key <= XKB_KEY_9)
+        return key - XKB_KEY_1;
+
+    if (key >= XKB_KEY_KP_1 && key <= XKB_KEY_KP_9)
+        return key - XKB_KEY_KP_1;
+
+    return std::nullopt;
 }
 
 COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture) :
@@ -145,7 +157,11 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
         case XKB_KEY_Right: onArrow({1, 0}, SHIFT); break;
         case XKB_KEY_Up: onArrow({0, -1}, SHIFT); break;
         case XKB_KEY_Down: onArrow({0, 1}, SHIFT); break;
-        default: break;
+        default:
+            // some layouts need shift for these
+            if (const auto INDEX = toolIndexFor(KEY); INDEX && barsVisible())
+                m_toolsBar->select(*INDEX);
+            break;
     }
 }
 
@@ -166,8 +182,12 @@ bool COverlay::onShortcut(uint32_t key, bool shift) {
 }
 
 void COverlay::triggerAction(eToolbarAction action) {
-    if (m_selection->box() && !m_selection->dragging())
+    if (barsVisible())
         m_events.action.emit(action);
+}
+
+bool COverlay::barsVisible() const {
+    return m_selection->box() && !m_selection->dragging();
 }
 
 void COverlay::onArrow(const Vector2D& direction, bool resize) {
@@ -253,7 +273,7 @@ void COverlay::redrawAnnotations(const CBox& region) {
 void COverlay::updateBars() {
     std::vector<CBox> occupied;
 
-    const bool        VISIBLE = m_selection->box() && !m_selection->dragging();
+    const bool        VISIBLE = barsVisible();
 
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);

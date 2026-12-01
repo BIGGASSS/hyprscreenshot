@@ -71,6 +71,7 @@ class COverlay {
     void update();
     void redrawAnnotations(const Hyprutils::Math::CBox& region);
     void updateBars();
+    bool barsVisible() const;
     void updateSizeLabel(std::vector<Hyprutils::Math::CBox>& occupied);
 
     // shows the bar if it's on this screen, and adds it to what's occupied
