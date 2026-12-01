@@ -1,6 +1,7 @@
 #include "App.hpp"
 
 #include "../helpers/Logger.hpp"
+#include "../output/Cairo.hpp"
 #include "../output/Clipboard.hpp"
 #include "../output/Compose.hpp"
 #include "../output/File.hpp"
@@ -117,10 +118,14 @@ void CApp::finish(eToolbarAction action) {
 
     // encoding takes a while, and the layers are only gone after a dispatch
     m_backend->addIdle([this] { m_overlays.clear(); });
-    m_backend->addTimer(std::chrono::milliseconds(10), [this, action, image = makeShared<SPixelBuffer>(std::move(composed->image))] { quit(output(action, *image) ? 0 : 1); });
+    m_backend->addTimer(std::chrono::milliseconds(10),
+                        [this, action, composed = makeShared<Output::SComposition>(std::move(*composed))] { quit(output(action, composed->image, composed->scale) ? 0 : 1); });
 }
 
-bool CApp::output(eToolbarAction action, const SPixelBuffer& image) {
+bool CApp::output(eToolbarAction action, SPixelBuffer& image, double scale) {
+    Output::decorate(image, m_options.decorations, scale);
+    Output::unpremultiply(image);
+
     const auto PNG = Output::encodePNG(image);
     if (!PNG) {
         g_logger->log(LOG_CRIT, "Couldn't encode the image: {}", PNG.error());

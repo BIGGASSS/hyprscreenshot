@@ -2,6 +2,7 @@
 
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
+#include "../output/Decorations.hpp"
 #include "../ui/Toolbar.hpp"
 
 #include <filesystem>
@@ -19,6 +20,8 @@ class CSelection;
 struct SAppOptions {
     // the default one if not set
     std::optional<std::filesystem::path> outputDir;
+
+    Output::SDecorations                 decorations;
 };
 
 class CApp {
@@ -35,7 +38,7 @@ class CApp {
     void                      removeOverlay(WP<COverlay> overlay);
     void                      resetSelection();
     void                      finish(eToolbarAction action);
-    bool                      output(eToolbarAction action, const Hyprtoolkit::SPixelBuffer& image);
+    bool                      output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
     void                      quit(int exitCode);
 
     SP<Hyprtoolkit::IBackend> m_backend;

@@ -11,6 +11,7 @@ using namespace Hyprutils::CLI;
 static bool registerOptions(CArgumentParser& parser) {
     return parser.registerBoolOption("verbose", "", "Enable more logging") &&
         parser.registerStringOption("output-dir", "o", "Where to save screenshots ($XDG_SCREENSHOTS_DIR or Pictures/Screenshots by default)") &&
+        parser.registerStringOption("decorate", "d", "Decorate the image, e.g. \"round,shadow\" or \"round=12,shadow=12\". Sizes are in logical pixels") &&
         parser.registerBoolOption("help", "h", "Show the help menu");
 }
 
@@ -37,5 +38,11 @@ int main(int argc, const char** argv) {
     if (parser.getBool("verbose").value_or(false))
         g_logger->setLogLevel(LOG_TRACE);
 
-    return CApp{{.outputDir = parser.getString("output-dir")}}.run();
+    const auto DECORATIONS = Output::parseDecorations(parser.getString("decorate").value_or(""));
+    if (!DECORATIONS) {
+        g_logger->log(LOG_ERR, "Failed parsing --decorate: {}", DECORATIONS.error());
+        return 1;
+    }
+
+    return CApp{{.outputDir = parser.getString("output-dir"), .decorations = *DECORATIONS}}.run();
 }
