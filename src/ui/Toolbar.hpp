@@ -1,18 +1,13 @@
 #pragma once
 
+#include "FloatingBar.hpp"
+
 #include "../helpers/Memory.hpp"
 
 #include <cstdint>
+#include <string>
 
-#include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Signal.hpp>
-
-namespace Hyprtoolkit {
-    class CRectangleElement;
-    class CRowLayoutElement;
-    class IBackend;
-    class IElement;
-}
 
 enum eToolbarAction : uint8_t {
     TOOLBAR_ACTION_COPY = 0,
@@ -25,19 +20,14 @@ class CToolbar {
     CToolbar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent);
     ~CToolbar() = default;
 
-    Hyprutils::Math::Vector2D size() const;
-
-    void                      show(const Hyprutils::Math::Vector2D& pos);
-    void                      hide();
+    CFloatingBar& bar();
 
     struct {
         Hyprutils::Signal::CSignalT<eToolbarAction> action;
     } m_events;
 
   private:
-    void                               addButton(std::string&& label, eToolbarAction action);
+    void         addButton(std::string&& label, eToolbarAction action);
 
-    SP<Hyprtoolkit::IElement>          m_parent;
-    SP<Hyprtoolkit::CRectangleElement> m_background;
-    SP<Hyprtoolkit::CRowLayoutElement> m_layout;
+    CFloatingBar m_bar;
 };
