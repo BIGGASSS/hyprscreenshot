@@ -8,7 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
-#include <random>
+#include <span>
 #include <utility>
 
 #include <hyprtoolkit/core/Screencopy.hpp>
@@ -22,26 +22,30 @@ constexpr double CELL_SIZE = 8;
 // in cells
 constexpr double BLUR_SIGMA = 1.5;
 
-// out of 255. Small enough not to be seen, but a lot more than what's left of any details
-constexpr float  NOISE_SIGMA = 3;
+// out of 255. Can't be seen, but it's more than what's left of small details
+constexpr float NOISE_SIGMA = 1;
+
+// what can be seen, like the noise of blurs in Hyprland. From the darkest to the brightest
+constexpr float GRAIN_STRENGTH = 0.05F;
+
+// in pixels, it repeats
+constexpr int    GRAIN_SIZE = 256;
 
 constexpr size_t COLORS          = 3;
 constexpr size_t BYTES_PER_PIXEL = 4;
-
-using CNoise = std::function<float()>;
 
 // the sum of every color in a cell, and how many pixels it has
 using CCells = std::array<Blur::SMask, COLORS + 1>;
 
 // nobody should be able to guess it, so more than one number for a seed
-static CNoise makeNoise() {
+static std::mt19937_64 makeGenerator() {
     std::random_device                             device;
     std::array<std::random_device::result_type, 8> entropy = {};
     std::ranges::generate(entropy, std::ref(device));
 
     std::seed_seq seed(entropy.begin(), entropy.end());
 
-    return [generator = std::mt19937_64{seed}, distribution = std::normal_distribution<float>{0, NOISE_SIGMA}]() mutable { return distribution(generator); };
+    return std::mt19937_64{seed};
 }
 
 // not more than there are pixels
@@ -73,9 +77,10 @@ static CCells sumCells(const SPixelBuffer& pixels, size_t width, size_t height) 
     return cells;
 }
 
-static SPixelBuffer blur(const SPixelBuffer& pixels, const Vector2D& size) {
-    auto cells = sumCells(pixels, size.x, size.y);
-    auto noise = makeNoise();
+static SPixelBuffer blur(const SPixelBuffer& pixels, const Vector2D& size, std::mt19937_64& generator) {
+    auto                            cells = sumCells(pixels, size.x, size.y);
+
+    std::normal_distribution<float> noise(0, NOISE_SIGMA);
 
     for (auto& c : cells) {
         Blur::gaussian(c, BLUR_SIGMA);
@@ -85,10 +90,12 @@ static SPixelBuffer blur(const SPixelBuffer& pixels, const Vector2D& size) {
     SPixelBuffer result = {.size = size, .data = std::vector<uint8_t>(COUNTS.size() * BYTES_PER_PIXEL, 255)};
 
     for (size_t i = 0; i < COUNTS.size(); ++i) {
+        // after the blur, and before it's scaled up, so that it can't be averaged out
+        const float NOISE = noise(generator);
+
         for (size_t c = 0; c < COLORS; ++c) {
-            // the counts were blurred as well, so the edges don't get darker.
-            // The noise has to come after the blur, and before it's scaled up, so that it can't be averaged out.
-            const float VALUE = (cells[c].data[i] / COUNTS[i]) + noise();
+            // the counts were blurred as well, so the edges don't get darker
+            const float VALUE = (cells[c].data[i] / COUNTS[i]) + NOISE;
 
             result.data[(i * BYTES_PER_PIXEL) + c] = std::clamp(std::round(VALUE), 0.F, 255.F);
         }
@@ -107,6 +114,9 @@ void CBlurredScreens::prepare() {
 
     m_prepared = true;
 
+    auto generator = makeGenerator();
+    m_grain        = makeGrain(generator);
+
     for (const auto& c : *m_captures) {
         const auto PIXELS = c.frame->readPixels();
         if (!PIXELS) {
@@ -115,13 +125,38 @@ void CBlurredScreens::prepare() {
         }
 
         const Vector2D SIZE  = {cellsFor(c.box.w, PIXELS->size.x), cellsFor(c.box.h, PIXELS->size.y)};
-        const auto     SMALL = blur(*PIXELS, SIZE);
+        const auto     SMALL = blur(*PIXELS, SIZE, generator);
 
         m_screens.emplace_back(SScreen{
             .box      = c.box,
             .surfaces = {surfaceFor(SMALL, CHANNELS_BGRA), surfaceFor(SMALL, CHANNELS_RGBA)},
         });
     }
+}
+
+CBlurredScreens::CSurface CBlurredScreens::makeGrain(std::mt19937_64& generator) {
+    CSurface surface = {cairo_image_surface_create(CAIRO_FORMAT_ARGB32, GRAIN_SIZE, GRAIN_SIZE), &cairo_surface_destroy};
+    if (cairo_surface_status(surface.get()) != CAIRO_STATUS_SUCCESS)
+        return surface;
+
+    std::uniform_real_distribution<float> grain(-GRAIN_STRENGTH / 2, GRAIN_STRENGTH / 2);
+
+    cairo_surface_flush(surface.get());
+
+    // there's no padding with 4 bytes per pixel
+    const std::span<uint8_t> DATA = {cairo_image_surface_get_data(surface.get()), GRAIN_SIZE * GRAIN_SIZE * BYTES_PER_PIXEL};
+
+    for (size_t i = 0; i < DATA.size(); i += BYTES_PER_PIXEL) {
+        const float   GRAIN = grain(generator) * 255;
+        const uint8_t ALPHA = std::round(std::abs(GRAIN));
+
+        // a bit of white, or of black. It's premultiplied
+        std::ranges::fill(DATA.subspan(i, COLORS), GRAIN > 0 ? ALPHA : 0);
+        DATA[i + COLORS] = ALPHA;
+    }
+
+    cairo_surface_mark_dirty(surface.get());
+    return surface;
 }
 
 CBlurredScreens::CSurface CBlurredScreens::surfaceFor(const SPixelBuffer& pixels, eChannels channels) {
@@ -172,7 +207,7 @@ void CBlurredScreens::draw(const SDrawTarget& target, const CBox& box) const {
     cairo_restore(target.cairo);
 }
 
-void CBlurredScreens::drawScreen(const SDrawTarget& target, const SScreen& screen, const CBox& box) {
+void CBlurredScreens::drawScreen(const SDrawTarget& target, const SScreen& screen, const CBox& box) const {
     const auto& SURFACE = screen.surfaces[target.channels];
 
     // would break the context
@@ -194,5 +229,28 @@ void CBlurredScreens::drawScreen(const SDrawTarget& target, const SScreen& scree
     cairo_pattern_set_extend(PATTERN, CAIRO_EXTEND_PAD);
 
     cairo_rectangle(target.cairo, box.x, box.y, box.w, box.h);
+    cairo_fill_preserve(target.cairo);
+
+    drawGrain(target);
+}
+
+// onto the current path
+void CBlurredScreens::drawGrain(const SDrawTarget& target) const {
+    if (cairo_surface_status(m_grain.get()) != CAIRO_STATUS_SUCCESS) {
+        cairo_new_path(target.cairo);
+        return;
+    }
+
+    cairo_save(target.cairo);
+
+    // it's not scaled, so that it's as fine as the pixels
+    cairo_identity_matrix(target.cairo);
+    cairo_set_source_surface(target.cairo, m_grain.get(), 0, 0);
+
+    const auto PATTERN = cairo_get_source(target.cairo);
+    cairo_pattern_set_filter(PATTERN, CAIRO_FILTER_NEAREST);
+    cairo_pattern_set_extend(PATTERN, CAIRO_EXTEND_REPEAT);
+
     cairo_fill(target.cairo);
+    cairo_restore(target.cairo);
 }

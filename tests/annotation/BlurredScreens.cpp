@@ -189,3 +189,22 @@ TEST(BlurredScreens, neverShowsWhatIsBelow) {
     EXPECT_EQ(pixelAt(IMAGE, 99, 100), BLACK);
     expectNear(IMAGE, 100, 100, {0, 0, 200, 255});
 }
+
+TEST(BlurredScreens, grainIsGrayAndAsFineAsThePixels) {
+    const auto IMAGE   = draw(blurred({capture(SCREEN, solid({127, 127, 127, 255}))}), SCREEN);
+    size_t     differs = 0;
+
+    for (size_t y = 0; y < SIZE; ++y) {
+        for (size_t x = 1; x < SIZE; ++x) {
+            const auto PIXEL = pixelAt(IMAGE, x, y);
+
+            EXPECT_EQ(PIXEL[0], PIXEL[1]);
+            EXPECT_EQ(PIXEL[1], PIXEL[2]);
+
+            if (PIXEL != pixelAt(IMAGE, x - 1, y))
+                ++differs;
+        }
+    }
+
+    EXPECT_GT(differs, SIZE * SIZE / 2);
+}

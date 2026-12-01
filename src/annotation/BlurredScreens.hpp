@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <random>
 #include <vector>
 
 #include <cairo/cairo.h>
@@ -42,10 +43,13 @@ class CBlurredScreens {
         std::array<CSurface, CHANNEL_ORDERS> surfaces;
     };
 
+    static CSurface           makeGrain(std::mt19937_64& generator);
     static CSurface           surfaceFor(const Hyprtoolkit::SPixelBuffer& pixels, eChannels channels);
-    static void               drawScreen(const SDrawTarget& target, const SScreen& screen, const Hyprutils::Math::CBox& box);
+    void                      drawScreen(const SDrawTarget& target, const SScreen& screen, const Hyprutils::Math::CBox& box) const;
+    void                      drawGrain(const SDrawTarget& target) const;
 
     SP<std::vector<SCapture>> m_captures;
     std::vector<SScreen>      m_screens;
+    CSurface                  m_grain    = {nullptr, &cairo_surface_destroy};
     bool                      m_prepared = false;
 };
