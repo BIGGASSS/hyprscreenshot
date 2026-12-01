@@ -13,11 +13,15 @@ constexpr const char* LIBRARY = "libtesseract.so.5";
 
 constexpr int         BYTES_PER_PIXEL = 4;
 
+// L_SEVERITY_NONE, for leptonica
+constexpr int SEVERITY_NONE = 6;
+
 // a part of tesseract/capi.h
 struct OCR::STesseract {
     void* (*create)()                                                                                                  = nullptr;
     void (*destroy)(void* api)                                                                                         = nullptr;
     int (*init)(void* api, const char* datapath, const char* language)                                                 = nullptr;
+    int (*setVariable)(void* api, const char* name, const char* value)                                                 = nullptr;
     void (*setPageSegMode)(void* api, int mode)                                                                        = nullptr;
     void (*setImage)(void* api, const unsigned char* data, int width, int height, int bytesPerPixel, int bytesPerLine) = nullptr;
     void (*setSourceResolution)(void* api, int ppi)                                                                    = nullptr;
@@ -29,7 +33,10 @@ struct OCR::STesseract {
     void (*setCancelFunc)(void* monitor, bool (*fn)(void* data, int words))                                            = nullptr;
     void (*setCancelThis)(void* monitor, void* data)                                                                   = nullptr;
 
-    // whether all of it is there
+    // from leptonica, which tesseract uses. Might not be there
+    int (*setMsgSeverity)(int severity) = nullptr;
+
+    // whether all that's needed is there
     bool resolve(void* library);
 };
 
@@ -40,12 +47,15 @@ static bool resolveSymbol(void* library, const char* name, T& to) {
 }
 
 bool OCR::STesseract::resolve(void* library) {
+    resolveSymbol(library, "setMsgSeverity", setMsgSeverity);
+
     return resolveSymbol(library, "TessBaseAPICreate", create) && resolveSymbol(library, "TessBaseAPIDelete", destroy) && resolveSymbol(library, "TessBaseAPIInit3", init) &&
-        resolveSymbol(library, "TessBaseAPISetPageSegMode", setPageSegMode) && resolveSymbol(library, "TessBaseAPISetImage", setImage) &&
-        resolveSymbol(library, "TessBaseAPISetSourceResolution", setSourceResolution) && resolveSymbol(library, "TessBaseAPIRecognize", recognize) &&
-        resolveSymbol(library, "TessBaseAPIGetUTF8Text", getText) && resolveSymbol(library, "TessDeleteText", destroyText) &&
-        resolveSymbol(library, "TessMonitorCreate", createMonitor) && resolveSymbol(library, "TessMonitorDelete", destroyMonitor) &&
-        resolveSymbol(library, "TessMonitorSetCancelFunc", setCancelFunc) && resolveSymbol(library, "TessMonitorSetCancelThis", setCancelThis);
+        resolveSymbol(library, "TessBaseAPISetVariable", setVariable) && resolveSymbol(library, "TessBaseAPISetPageSegMode", setPageSegMode) &&
+        resolveSymbol(library, "TessBaseAPISetImage", setImage) && resolveSymbol(library, "TessBaseAPISetSourceResolution", setSourceResolution) &&
+        resolveSymbol(library, "TessBaseAPIRecognize", recognize) && resolveSymbol(library, "TessBaseAPIGetUTF8Text", getText) &&
+        resolveSymbol(library, "TessDeleteText", destroyText) && resolveSymbol(library, "TessMonitorCreate", createMonitor) &&
+        resolveSymbol(library, "TessMonitorDelete", destroyMonitor) && resolveSymbol(library, "TessMonitorSetCancelFunc", setCancelFunc) &&
+        resolveSymbol(library, "TessMonitorSetCancelThis", setCancelThis);
 }
 
 static bool isCancelled(void* cancelled, int words) {
@@ -77,6 +87,13 @@ std::expected<void, std::string> OCR::CLibraryEngine::init() {
         return std::unexpected(std::format("couldn't load \"{}\"", m_languages));
 
     m_tesseract->setPageSegMode(m_api.get(), PAGE_SEGMENTATION);
+
+    // it complains if there is no text. Not any earlier, so that it tells which language is missing
+    m_tesseract->setVariable(m_api.get(), "debug_file", "/dev/null");
+
+    if (m_tesseract->setMsgSeverity)
+        m_tesseract->setMsgSeverity(SEVERITY_NONE);
+
     return {};
 }
 
