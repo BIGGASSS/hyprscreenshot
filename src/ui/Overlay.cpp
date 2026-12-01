@@ -6,6 +6,7 @@
 #include "../annotation/Annotations.hpp"
 #include "../annotation/Draw.hpp"
 #include "../annotation/Tools.hpp"
+#include "../output/Geometry.hpp"
 #include "../selection/Selection.hpp"
 
 #include <hyprtoolkit/core/Output.hpp>
@@ -35,8 +36,8 @@ static ePointerShape shapeFor(eResizeEdge edges) {
     }
 }
 
-COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, const SCapture& capture) :
-    m_selection(selection), m_annotations(annotations), m_tools(tools), m_capture(capture) {
+COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture) :
+    m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -133,6 +134,10 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
             if (m_selection->box() && !m_selection->dragging())
                 m_events.action.emit(TOOLBAR_ACTION_COPY_AND_SAVE);
             break;
+        case XKB_KEY_Left: onArrow({-1, 0}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
+        case XKB_KEY_Right: onArrow({1, 0}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
+        case XKB_KEY_Up: onArrow({0, -1}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
+        case XKB_KEY_Down: onArrow({0, 1}, event.modMask & Input::HT_MODIFIER_SHIFT); break;
         case XKB_KEY_z:
         case XKB_KEY_Z: // caps lock, too
             if (!(event.modMask & Input::HT_MODIFIER_CTRL))
@@ -145,6 +150,17 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
             break;
         default: break;
     }
+}
+
+void COverlay::onArrow(const Vector2D& direction, bool resize) {
+    if (!m_selection->box())
+        return;
+
+    const auto GEOMETRY = Output::geometryOf(*m_selection->box(), *m_captures);
+    if (!GEOMETRY)
+        return;
+
+    m_selection->adjust(GEOMETRY->nudged(resize ? Vector2D{} : direction, direction));
 }
 
 void COverlay::onPress(const Vector2D& pos) {

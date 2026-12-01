@@ -57,13 +57,13 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         return;
     }
 
-    m_captures    = captures;
+    *m_captures   = captures;
     m_selection   = makeShared<CSelection>();
     m_annotations = makeShared<CAnnotations>();
     m_tools       = makeShared<CTools>();
     resetSelection();
 
-    for (const auto& c : m_captures) {
+    for (const auto& c : *m_captures) {
         addOverlay(c);
     }
 
@@ -78,7 +78,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::addOverlay(const SCapture& capture) {
-    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, capture));
+    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });
@@ -93,7 +93,7 @@ void CApp::removeOverlay(WP<COverlay> overlay) {
     if (!OVERLAY)
         return;
 
-    std::erase_if(m_captures, [&OVERLAY](const auto& c) { return c.output == OVERLAY->output(); });
+    std::erase_if(*m_captures, [&OVERLAY](const auto& c) { return c.output == OVERLAY->output(); });
     std::erase(m_overlays, OVERLAY);
 
     resetSelection();
@@ -104,7 +104,7 @@ void CApp::removeOverlay(WP<COverlay> overlay) {
 
 void CApp::resetSelection() {
     std::vector<CBox> screens;
-    std::ranges::transform(m_captures, std::back_inserter(screens), &SCapture::box);
+    std::ranges::transform(*m_captures, std::back_inserter(screens), &SCapture::box);
     m_selection->setScreens(std::move(screens));
 
     // there's nothing to switch back with
@@ -117,7 +117,7 @@ void CApp::finish(eToolbarAction action) {
 
     m_finishing = true;
 
-    auto composed = Output::compose(*m_selection->box(), m_captures);
+    auto composed = Output::compose(*m_selection->box(), *m_captures);
     if (!composed) {
         g_logger->log(LOG_CRIT, "Couldn't create an image: {}", composed.error());
         quit(1);
@@ -172,7 +172,7 @@ void CApp::quit(int exitCode) {
     // not from a handler, whatever is calling us might get destroyed
     m_backend->addIdle([this] {
         m_overlays.clear();
-        m_captures.clear();
+        m_captures->clear();
         m_backend->destroy();
     });
 }

@@ -48,7 +48,7 @@ class CApp {
     SP<CSelection>            m_selection;
     SP<CAnnotations>          m_annotations;
     SP<CTools>                m_tools;
-    std::vector<SCapture>     m_captures;
+    SP<std::vector<SCapture>> m_captures = makeShared<std::vector<SCapture>>();
     std::vector<SP<COverlay>> m_overlays;
 
     SAppOptions               m_options;

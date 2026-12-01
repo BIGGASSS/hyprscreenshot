@@ -32,7 +32,8 @@ class CToolsBar;
 // covers an output with what was captured of it
 class COverlay {
   public:
-    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, const SCapture& capture);
+    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures,
+             const SCapture& capture);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
@@ -57,6 +58,7 @@ class COverlay {
     void onKey(const Hyprtoolkit::Input::SKeyboardKeyEvent& event);
     void onPress(const Hyprutils::Math::Vector2D& pos);
     void onRelease();
+    void onArrow(const Hyprutils::Math::Vector2D& direction, bool resize);
     void onRightPress(const Hyprutils::Math::Vector2D& pos);
     void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
@@ -73,6 +75,7 @@ class COverlay {
     SP<CSelection>                  m_selection;
     SP<CAnnotations>                m_annotations;
     SP<CTools>                      m_tools;
+    SP<std::vector<SCapture>>       m_captures; // of all screens
     SCapture                        m_capture;
 
     SP<Hyprtoolkit::IWindow>        m_window;
