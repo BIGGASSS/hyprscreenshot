@@ -42,7 +42,10 @@ class CTools {
     void selectColor(size_t color);
 
     // an index into WIDTHS
-    void   selectWidth(size_t width);
+    void selectWidth(size_t width);
+
+    // up is thicker, until there is no thicker one. Ignored if the selected tool doesn't use it
+    void   stepWidth(int steps);
 
     eTool  selected() const;
     size_t selectedColor() const;

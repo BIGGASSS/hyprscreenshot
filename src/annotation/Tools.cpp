@@ -9,6 +9,8 @@
 #include "shapes/Line.hpp"
 #include "shapes/Rectangle.hpp"
 
+#include <algorithm>
+
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
@@ -64,6 +66,13 @@ void CTools::selectWidth(size_t width) {
     m_width = width;
 
     m_events.changed.emit();
+}
+
+void CTools::stepWidth(int steps) {
+    if (!usesWidth())
+        return;
+
+    selectWidth(std::clamp(sc<int>(m_width) + steps, 0, sc<int>(WIDTHS.size()) - 1));
 }
 
 eTool CTools::selected() const {
