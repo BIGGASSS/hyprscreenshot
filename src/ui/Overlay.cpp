@@ -168,8 +168,12 @@ void COverlay::onArrow(const Vector2D& direction, bool resize) {
 void COverlay::onPress(const Vector2D& pos) {
     if (m_tools->selected() == TOOL_PENCIL)
         m_annotations->begin(CTools::COLORS[m_tools->selectedColor()], STROKE_WIDTH, pos);
-    else
+    else if (!startsNewSelection(pos) || !UI::isNextTo(pos, m_toolbars))
         m_selection->press(pos);
+}
+
+bool COverlay::startsNewSelection(const Vector2D& pos) const {
+    return m_selection->edgesAt(pos) == HT_RESIZE_EDGE_NONE && !m_selection->movableAt(pos);
 }
 
 // whatever was pressed, the tool might have changed
@@ -238,6 +242,8 @@ void COverlay::updateBars() {
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
     placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->selected() == TOOL_PENCIL, occupied);
+
+    m_toolbars = occupied;
 
     updateSizeLabel(occupied);
 }

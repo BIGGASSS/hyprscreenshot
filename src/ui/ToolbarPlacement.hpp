@@ -20,4 +20,7 @@ namespace UI {
     // Nullopt if the selection is on no screen.
     std::optional<Hyprutils::Math::CBox> placeToolbar(eToolbarSide side, const Hyprutils::Math::CBox& selection, const std::vector<Hyprutils::Math::CBox>& screens,
                                                       const Hyprutils::Math::Vector2D& size, const std::vector<Hyprutils::Math::CBox>& occupied = {});
+
+    // whether it was probably meant for one of them
+    bool isNextTo(const Hyprutils::Math::Vector2D& pos, const std::vector<Hyprutils::Math::CBox>& toolbars);
 }

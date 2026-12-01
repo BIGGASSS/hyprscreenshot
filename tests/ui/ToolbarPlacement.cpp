@@ -133,3 +133,16 @@ TEST(ToolbarPlacement, topLeft) {
     // on the screen with its corner
     expectPlaced({500, 300, 1000, 100}, {500, 260}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
 }
+
+TEST(ToolbarPlacement, isNextTo) {
+    const std::vector<CBox> TOOLBARS = {{100, 100, 200, 40}, {500, 100, 40, 70}};
+
+    EXPECT_TRUE(UI::isNextTo({91, 91}, TOOLBARS));
+    EXPECT_TRUE(UI::isNextTo({309, 149}, TOOLBARS));
+    EXPECT_TRUE(UI::isNextTo({545, 120}, TOOLBARS));
+
+    EXPECT_FALSE(UI::isNextTo({89, 120}, TOOLBARS));
+    EXPECT_FALSE(UI::isNextTo({200, 151}, TOOLBARS));
+    EXPECT_FALSE(UI::isNextTo({400, 120}, TOOLBARS));
+    EXPECT_FALSE(UI::isNextTo({100, 100}, {}));
+}

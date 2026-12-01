@@ -8,6 +8,9 @@ using namespace Hyprutils::Math;
 // more than the handles of the selection, they have to stay reachable
 constexpr double GAP = 10;
 
+// clicks this close to a toolbar missed it
+constexpr double MISCLICK_DISTANCE = 10;
+
 static CBox      clampTo(CBox box, const CBox& screen) {
     const auto MAX = screen.extent() - box.size();
 
@@ -106,4 +109,8 @@ std::optional<CBox> UI::placeToolbar(eToolbarSide side, const CBox& selection, c
     const auto INSIDE = clampTo({positionInside(side, VISIBLE, size), size}, *SCREEN);
 
     return overlapsAny(INSIDE, occupied) ? moveAway(INSIDE, *SCREEN, occupied) : INSIDE;
+}
+
+bool UI::isNextTo(const Vector2D& pos, const std::vector<CBox>& toolbars) {
+    return std::ranges::any_of(toolbars, [&pos](const auto& t) { return t.copy().expand(MISCLICK_DISTANCE).containsPoint(pos); });
 }

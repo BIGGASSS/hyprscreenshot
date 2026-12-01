@@ -58,6 +58,7 @@ class COverlay {
     void initInput();
     void onKey(const Hyprtoolkit::Input::SKeyboardKeyEvent& event);
     void onPress(const Hyprutils::Math::Vector2D& pos);
+    bool startsNewSelection(const Hyprutils::Math::Vector2D& pos) const;
     void onRelease();
     void onArrow(const Hyprutils::Math::Vector2D& direction, bool resize);
     void onRightPress(const Hyprutils::Math::Vector2D& pos);
@@ -88,6 +89,9 @@ class COverlay {
     UP<CToolsBar>                   m_toolsBar;
     UP<CColorBar>                   m_colorBar;
     UP<CSizeLabel>                  m_sizeLabel;
+
+    // what can be clicked, on all screens
+    std::vector<Hyprutils::Math::CBox> m_toolbars;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener action;
