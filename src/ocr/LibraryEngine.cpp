@@ -1,4 +1,5 @@
 #include "LibraryEngine.hpp"
+#include "Constants.hpp"
 
 #include <format>
 
@@ -11,12 +12,6 @@ using namespace Hyprtoolkit;
 constexpr const char* LIBRARY = "libtesseract.so.5";
 
 constexpr int         BYTES_PER_PIXEL = 4;
-
-// PSM_AUTO. The default is one block of text, which mixes up columns
-constexpr int PAGE_SEGMENTATION = 3;
-
-// otherwise it's guessed from a resolution that's too low
-constexpr int DPI = 192;
 
 // a part of tesseract/capi.h
 struct OCR::STesseract {

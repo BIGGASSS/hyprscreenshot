@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../helpers/Memory.hpp"
+
 #include <expected>
 #include <string>
 
@@ -26,4 +28,7 @@ namespace OCR {
       protected:
         IEngine() = default;
     };
+
+    // whichever is available, the fastest one first
+    std::expected<UP<IEngine>, std::string> makeEngine(const std::string& languages);
 }
