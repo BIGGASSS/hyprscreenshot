@@ -14,9 +14,10 @@ namespace Output {
     };
 
     struct SNotification {
-        std::string title;
-        std::string body; // markup
-        bool        critical = false;
+        std::string                          title;
+        std::string                          body; // markup
+        std::optional<std::filesystem::path> image;
+        bool                                 critical = false;
     };
 
     SNotification                    notificationFor(const SResult& result);

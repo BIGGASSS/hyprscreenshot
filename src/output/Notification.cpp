@@ -54,15 +54,21 @@ Output::SNotification Output::notificationFor(const SResult& result) {
     if (result.saved)
         ADD_LINE((result.errors.empty() ? "" : "It was saved, though: ") + result.saved->string());
 
-    return {.title = titleFor(result), .body = body, .critical = !result.errors.empty()};
+    return {.title = titleFor(result), .body = body, .image = result.saved, .critical = !result.errors.empty()};
 }
 
 std::expected<void, std::string> Output::notify(const SNotification& notification) {
     if (!OS::inPath(NOTIFY_BINARY))
         return std::unexpected("notify-send not found, is libnotify installed?");
 
-    Hyprutils::OS::CProcess process(NOTIFY_BINARY,
-                                    {"--app-name", "Screenshot", "--urgency", notification.critical ? "critical" : "normal", "--", notification.title, notification.body});
+    std::vector<std::string> args = {"--app-name", "Screenshot", "--urgency", notification.critical ? "critical" : "normal"};
+
+    if (notification.image)
+        args.insert(args.end(), {"--icon", notification.image->string()});
+
+    args.insert(args.end(), {"--", notification.title, notification.body});
+
+    Hyprutils::OS::CProcess process(NOTIFY_BINARY, args);
 
     if (!process.runAsync())
         return std::unexpected("couldn't run notify-send");

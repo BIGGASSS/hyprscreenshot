@@ -8,6 +8,7 @@ TEST(Notification, success) {
     const auto BOTH = notificationFor({.copied = true, .saved = "/home/a/b.png"});
     EXPECT_EQ(BOTH.title, "Saved & Copied!");
     EXPECT_EQ(BOTH.body, "/home/a/b.png");
+    EXPECT_EQ(BOTH.image, "/home/a/b.png");
     EXPECT_FALSE(BOTH.critical);
 
     EXPECT_EQ(notificationFor({.saved = "/home/a/b.png"}).title, "Saved!");
@@ -15,6 +16,7 @@ TEST(Notification, success) {
     const auto COPIED = notificationFor({.copied = true});
     EXPECT_EQ(COPIED.title, "Copied!");
     EXPECT_EQ(COPIED.body, "");
+    EXPECT_FALSE(COPIED.image);
 }
 
 TEST(Notification, failure) {
