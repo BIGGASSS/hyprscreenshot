@@ -15,6 +15,7 @@ static const Vector2D TOOLS_SIZE   = {40, 70};
 // how big they really are
 static const Vector2D ALL_TOOLS_SIZE = {42, 330};
 static const Vector2D STYLE_SIZE     = {330, 42};
+static const Vector2D TEXT_SIZE      = {300, 200};
 
 static void           expectPlaced(const CBox& selection, const Vector2D& pos, UI::eToolbarSide side = UI::TOOLBAR_SIDE_BOTTOM, const Vector2D& size = SIZE,
                                    const std::vector<CBox>& occupied = {}) {
@@ -136,6 +137,53 @@ TEST(ToolbarPlacement, topLeft) {
 
     // on the screen with its corner
     expectPlaced({500, 300, 1000, 100}, {500, 260}, UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE);
+}
+
+TEST(ToolbarPlacement, left) {
+    expectPlaced({400, 100, 500, 500}, {340, 100}, UI::TOOLBAR_SIDE_LEFT, {50, 50});
+
+    // on the right
+    expectPlaced({20, 100, 500, 500}, {530, 100}, UI::TOOLBAR_SIDE_LEFT, {50, 50});
+
+    // inside
+    expectPlaced(LEFT_SCREEN, {10, 10}, UI::TOOLBAR_SIDE_LEFT, {50, 50});
+    expectPlaced(LEFT_SCREEN, {10, 50}, UI::TOOLBAR_SIDE_LEFT, {50, 50}, {{10, 10, 80, 30}});
+
+    // on the screen with its corner
+    expectPlaced({500, 300, 1000, 100}, {440, 300}, UI::TOOLBAR_SIDE_LEFT, {50, 50});
+}
+
+static void expectOutside(const CBox& selection, const std::optional<Vector2D>& pos, const std::vector<CBox>& occupied = {}) {
+    const auto BOX = UI::placeOutside(UI::TOOLBAR_SIDE_LEFT, selection, {LEFT_SCREEN, RIGHT_SCREEN}, TEXT_SIZE, occupied);
+
+    ASSERT_EQ(BOX.has_value(), pos.has_value());
+    if (!BOX)
+        return;
+
+    EXPECT_EQ(*BOX, (CBox{*pos, TEXT_SIZE})) << BOX->x << " " << BOX->y;
+}
+
+TEST(ToolbarPlacement, outside) {
+    expectOutside({400, 100, 100, 500}, Vector2D{90, 100});
+
+    // stays on the screen
+    expectOutside({400, 900, 100, 90}, Vector2D{90, 800});
+
+    // on the right, next to the tools
+    expectOutside({100, 100, 100, 500}, Vector2D{262, 100}, {{210, 100, 42, 330}});
+
+    // a toolbar that sticks out below
+    expectOutside({400, 100, 50, 50}, Vector2D{90, 100}, {{400, 160, 200, 40}});
+    expectOutside({400, 100, 50, 50}, Vector2D{40, 100}, {{350, 160, 200, 40}});
+}
+
+TEST(ToolbarPlacement, outsideWithoutSpace) {
+    expectOutside(LEFT_SCREEN, std::nullopt);
+    expectOutside({100, 100, 800, 500}, std::nullopt);
+    expectOutside({1500, 800, 100, 100}, std::nullopt);
+
+    // only there if it would be on the tools
+    expectOutside({100, 0, 590, 1000}, std::nullopt, {{700, 0, 42, 1000}});
 }
 
 TEST(ToolbarPlacement, isNextTo) {

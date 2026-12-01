@@ -14,11 +14,16 @@ namespace UI {
         TOOLBAR_SIDE_RIGHT,
         TOOLBAR_SIDE_TOP,
         TOOLBAR_SIDE_TOP_LEFT,
+        TOOLBAR_SIDE_LEFT,
     };
 
     // outside of the selection if there is space. Always within one screen, and if possible not on what's occupied.
     // Nullopt if the selection is on no screen.
     std::optional<Hyprutils::Math::CBox> placeToolbar(eToolbarSide side, const Hyprutils::Math::CBox& selection, const std::vector<Hyprutils::Math::CBox>& screens,
+                                                      const Hyprutils::Math::Vector2D& size, const std::vector<Hyprutils::Math::CBox>& occupied = {});
+
+    // same as above, but nullopt if it can't be outside without being on what's occupied
+    std::optional<Hyprutils::Math::CBox> placeOutside(eToolbarSide side, const Hyprutils::Math::CBox& selection, const std::vector<Hyprutils::Math::CBox>& screens,
                                                       const Hyprutils::Math::Vector2D& size, const std::vector<Hyprutils::Math::CBox>& occupied = {});
 
     // whether it was probably meant for one of them
