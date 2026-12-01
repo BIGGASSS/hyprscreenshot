@@ -9,7 +9,9 @@
 using namespace Hyprutils::CLI;
 
 static bool registerOptions(CArgumentParser& parser) {
-    return parser.registerBoolOption("verbose", "", "Enable more logging") && parser.registerBoolOption("help", "h", "Show the help menu");
+    return parser.registerBoolOption("verbose", "", "Enable more logging") &&
+        parser.registerStringOption("output-dir", "o", "Where to save screenshots ($XDG_SCREENSHOTS_DIR or Pictures/Screenshots by default)") &&
+        parser.registerBoolOption("help", "h", "Show the help menu");
 }
 
 int main(int argc, const char** argv) {
@@ -35,5 +37,5 @@ int main(int argc, const char** argv) {
     if (parser.getBool("verbose").value_or(false))
         g_logger->setLogLevel(LOG_TRACE);
 
-    return CApp{}.run();
+    return CApp{{.outputDir = parser.getString("output-dir")}}.run();
 }

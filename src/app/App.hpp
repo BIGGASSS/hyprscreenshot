@@ -2,19 +2,28 @@
 
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
+#include "../ui/Toolbar.hpp"
 
+#include <filesystem>
+#include <optional>
 #include <vector>
 
 namespace Hyprtoolkit {
     class IBackend;
+    struct SPixelBuffer;
 }
 
 class COverlay;
 class CSelection;
 
+struct SAppOptions {
+    // the default one if not set
+    std::optional<std::filesystem::path> outputDir;
+};
+
 class CApp {
   public:
-    CApp();
+    CApp(SAppOptions&& options);
     ~CApp();
 
     // returns the exit code
@@ -25,6 +34,8 @@ class CApp {
     void                      addOverlay(const SCapture& capture);
     void                      removeOverlay(WP<COverlay> overlay);
     void                      resetSelection();
+    void                      finish(eToolbarAction action);
+    bool                      output(eToolbarAction action, const Hyprtoolkit::SPixelBuffer& image);
     void                      quit(int exitCode);
 
     SP<Hyprtoolkit::IBackend> m_backend;
@@ -33,5 +44,7 @@ class CApp {
     std::vector<SCapture>     m_captures;
     std::vector<SP<COverlay>> m_overlays;
 
-    int                       m_exitCode = 0;
+    SAppOptions               m_options;
+    bool                      m_finishing = false;
+    int                       m_exitCode  = 0;
 };

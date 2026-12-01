@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Toolbar.hpp"
+
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 
@@ -31,7 +33,9 @@ class COverlay {
 
     struct {
         // the user wants out
-        Hyprutils::Signal::CSignalT<> cancelled;
+        Hyprutils::Signal::CSignalT<>               cancelled;
+
+        Hyprutils::Signal::CSignalT<eToolbarAction> action;
 
         // the output or the layer are gone
         Hyprutils::Signal::CSignalT<> closed;
@@ -41,6 +45,7 @@ class COverlay {
     void initInput();
     void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
+    void updateToolbar();
 
     // to the layout of all outputs
     Hyprutils::Math::Vector2D      toGlobal(const Hyprutils::Math::Vector2D& local) const;
@@ -51,8 +56,10 @@ class COverlay {
     SP<Hyprtoolkit::IWindow>       m_window;
     SP<Hyprtoolkit::CImageElement> m_image;
     UP<CSelectionView>             m_selectionView;
+    UP<CToolbar>                   m_toolbar;
 
     struct {
+        Hyprutils::Signal::CHyprSignalListener action;
         Hyprutils::Signal::CHyprSignalListener key;
         Hyprutils::Signal::CHyprSignalListener layerClosed;
         Hyprutils::Signal::CHyprSignalListener outputRemoved;

@@ -1,5 +1,6 @@
 #include "Overlay.hpp"
 #include "SelectionView.hpp"
+#include "ToolbarPlacement.hpp"
 
 #include "../selection/Selection.hpp"
 
@@ -51,9 +52,11 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, const SCaptur
     m_window->m_rootElement->addChild(m_image);
 
     m_selectionView = makeUnique<CSelectionView>(backend, m_window->m_rootElement, m_capture.box);
+    m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
 
     initInput();
 
+    m_listeners.action           = m_toolbar->m_events.action.forward(m_events.action);
     m_listeners.selectionChanged = m_selection->m_events.changed.listen([this] { update(); });
     m_listeners.layerClosed      = m_window->m_events.layerClosed.listen([this] { m_events.closed.emit(); });
     m_listeners.outputRemoved    = m_capture.output->m_events.removed.listen([this] { m_events.closed.emit(); });
@@ -112,6 +115,19 @@ SP<IOutput> COverlay::output() const {
 
 void COverlay::update() {
     m_selectionView->update(m_selection->box());
+    updateToolbar();
+}
+
+void COverlay::updateToolbar() {
+    const auto& SELECTED = m_selection->box();
+    const auto  BOX      = SELECTED && !m_selection->dragging() ? UI::placeToolbar(*SELECTED, m_selection->screens(), m_toolbar->size()) : std::nullopt;
+
+    if (!BOX || !m_capture.box.containsPoint(BOX->pos())) {
+        m_toolbar->hide();
+        return;
+    }
+
+    m_toolbar->show(BOX->pos() - m_capture.box.pos());
 }
 
 Vector2D COverlay::toGlobal(const Vector2D& local) const {

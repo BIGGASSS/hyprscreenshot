@@ -1,18 +1,27 @@
 #include "App.hpp"
 
 #include "../helpers/Logger.hpp"
+#include "../output/Clipboard.hpp"
+#include "../output/Compose.hpp"
+#include "../output/File.hpp"
+#include "../output/PNG.hpp"
 #include "../selection/Selection.hpp"
 #include "../ui/Overlay.hpp"
 
 #include <hyprtoolkit/core/Backend.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <iterator>
+#include <print>
 
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-CApp::CApp()  = default;
+CApp::CApp(SAppOptions&& options) : m_options(std::move(options)) {
+    ;
+}
+
 CApp::~CApp() = default;
 
 int CApp::run() {
@@ -66,6 +75,7 @@ void CApp::addOverlay(const SCapture& capture) {
     const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, capture));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
+    OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });
     OVERLAY->m_events.closed.listenStatic([this, weak = WP<COverlay>{OVERLAY}] {
         // not from its own handler
         m_backend->addIdle([this, weak] { removeOverlay(weak); });
@@ -90,6 +100,55 @@ void CApp::resetSelection() {
     std::vector<CBox> screens;
     std::ranges::transform(m_captures, std::back_inserter(screens), &SCapture::box);
     m_selection->setScreens(std::move(screens));
+}
+
+void CApp::finish(eToolbarAction action) {
+    if (m_finishing || !m_selection->box())
+        return;
+
+    m_finishing = true;
+
+    auto image = Output::compose(*m_selection->box(), m_captures);
+    if (!image) {
+        g_logger->log(LOG_CRIT, "Couldn't create an image: {}", image.error());
+        quit(1);
+        return;
+    }
+
+    // encoding takes a while, and the layers are only gone after a dispatch
+    m_backend->addIdle([this] { m_overlays.clear(); });
+    m_backend->addTimer(std::chrono::milliseconds(10), [this, action, image = makeShared<SPixelBuffer>(std::move(*image))] { quit(output(action, *image) ? 0 : 1); });
+}
+
+bool CApp::output(eToolbarAction action, const SPixelBuffer& image) {
+    const auto PNG = Output::encodePNG(image);
+    if (!PNG) {
+        g_logger->log(LOG_CRIT, "Couldn't encode the image: {}", PNG.error());
+        return false;
+    }
+
+    bool success = true;
+
+    if (action != TOOLBAR_ACTION_SAVE) {
+        if (const auto COPIED = Output::copyPNG(*PNG); !COPIED) {
+            g_logger->log(LOG_ERR, "Couldn't copy the image: {}", COPIED.error());
+            success = false;
+        }
+    }
+
+    if (action != TOOLBAR_ACTION_COPY) {
+        const auto DIRECTORY = m_options.outputDir ? *m_options.outputDir : Output::defaultDirectory();
+        const auto SAVED     = DIRECTORY.and_then([&PNG](const auto& dir) { return Output::save(*PNG, dir); });
+
+        if (SAVED)
+            std::println("{}", SAVED->string());
+        else {
+            g_logger->log(LOG_ERR, "Couldn't save the image: {}", SAVED.error());
+            success = false;
+        }
+    }
+
+    return success;
 }
 
 void CApp::quit(int exitCode) {
