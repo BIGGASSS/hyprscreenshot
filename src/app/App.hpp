@@ -2,6 +2,7 @@
 
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
+#include "../capture/Target.hpp"
 #include "../output/Decorations.hpp"
 #include "../output/File.hpp"
 #include "../output/Notification.hpp"
@@ -39,6 +40,9 @@ struct SAppOptions {
     // whether the cursor is captured, too
     bool cursor = false;
 
+    // the user selects it if not set
+    std::optional<STarget> target;
+
     // where to write the image to, instead of copying or saving it
     Hyprutils::OS::CFileDescriptor stdoutFD;
 };
@@ -53,6 +57,7 @@ class CApp {
 
   private:
     void                      onCaptured(const std::vector<SCapture>& captures);
+    void                      finishTarget(const STarget& target);
     void                      addOverlay(const SCapture& capture);
     void                      removeOverlay(WP<COverlay> overlay);
     void                      resetSelection();

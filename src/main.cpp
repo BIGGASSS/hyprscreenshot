@@ -8,6 +8,7 @@
 #include <ctime>
 #include <expected>
 #include <format>
+#include <optional>
 #include <print>
 #include <string>
 #include <utility>
@@ -20,8 +21,36 @@ static bool registerOptions(CArgumentParser& parser) {
         parser.registerStringOption("filename", "f", "How to name screenshots, e.g. \"%Y-%m-%d_%H-%M-%S\" (default). See strftime(3) for the format") &&
         parser.registerStringOption("decorate", "d", "Decorate the image, e.g. \"round,shadow\" or \"round=12,shadow=12\". Sizes are in logical pixels") &&
         parser.registerBoolOption("cursor", "c", "Capture the cursor, too") &&
+        parser.registerStringOption("region", "r", "Capture a region without selecting it, e.g. \"10,20 300x400\". In logical pixels, same as slurp") &&
+        parser.registerStringOption("monitor", "m", "Capture a monitor without selecting it, e.g. DP-1") &&
+        parser.registerBoolOption("all", "a", "Capture all monitors without selecting them") &&
         parser.registerBoolOption("stdout", "", "Write the image to stdout, instead of copying or saving it") &&
         parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
+}
+
+// nullopt if the user should select something
+static std::expected<std::optional<STarget>, std::string> targetFrom(CArgumentParser& parser) {
+    const auto REGION  = parser.getString("region");
+    const auto MONITOR = parser.getString("monitor");
+    const bool ALL     = parser.getBool("all").value_or(false);
+
+    if (REGION.has_value() + MONITOR.has_value() + ALL > 1)
+        return std::unexpected("Only one of --region, --monitor and --all can be used");
+
+    if (ALL)
+        return STarget{};
+
+    if (MONITOR)
+        return STarget{.monitor = std::string{*MONITOR}};
+
+    if (!REGION)
+        return std::nullopt;
+
+    const auto BOX = STarget::parseRegion(*REGION);
+    if (!BOX)
+        return std::unexpected(std::format("Failed parsing --region: {}", BOX.error()));
+
+    return STarget{.region = *BOX};
 }
 
 static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& parser) {
@@ -32,6 +61,12 @@ static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& pars
         .notify = parser.getBool("notify").value_or(false),
         .cursor = parser.getBool("cursor").value_or(false),
     };
+
+    const auto TARGET = targetFrom(parser);
+    if (!TARGET)
+        return std::unexpected(TARGET.error());
+
+    options.target = *TARGET;
 
     const auto DECORATIONS = Output::parseDecorations(parser.getString("decorate").value_or(""));
     if (!DECORATIONS)

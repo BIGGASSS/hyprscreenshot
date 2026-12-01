@@ -69,6 +69,11 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
     m_tools       = makeShared<CTools>(makeShared<CBlurredScreens>(m_captures));
     resetSelection();
 
+    if (m_options.target) {
+        finishTarget(*m_options.target);
+        return;
+    }
+
     for (const auto& c : *m_captures) {
         addOverlay(c);
     }
@@ -80,6 +85,17 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         fail("Couldn't open a layer. Does your compositor support layer-shell?");
         return;
     }
+}
+
+void CApp::finishTarget(const STarget& target) {
+    const auto BOX = target.boxFor(m_backend->getOutputs(), *m_captures);
+    if (!BOX) {
+        fail(std::format("Couldn't take the screenshot: {}", BOX.error()));
+        return;
+    }
+
+    m_selection->select(*BOX);
+    finish(m_options.stdoutFD.isValid() ? TOOLBAR_ACTION_DONE : TOOLBAR_ACTION_COPY_AND_SAVE);
 }
 
 void CApp::addOverlay(const SCapture& capture) {
