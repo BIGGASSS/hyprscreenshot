@@ -10,6 +10,9 @@ namespace Hyprtoolkit {
 }
 
 namespace Output {
+    constexpr double DEFAULT_ROUNDING = 12;
+    constexpr double DEFAULT_SHADOW   = 12;
+
     // sizes are in logical pixels
     struct SDecorations {
         std::optional<double> rounding;

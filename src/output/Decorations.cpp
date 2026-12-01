@@ -18,9 +18,7 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-constexpr double                          DEFAULT_ROUNDING = 12;
-constexpr double                          DEFAULT_SHADOW   = 12;
-constexpr double                          MAX_SIZE         = 200;
+constexpr double                          MAX_SIZE = 200;
 
 constexpr float                           SHADOW_OPACITY = 0.8F;
 constexpr double                          SHADOW_OFFSET  = 2;
