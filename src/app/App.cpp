@@ -76,7 +76,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::addOverlay(const SCapture& capture) {
-    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, capture));
+    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, capture));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });

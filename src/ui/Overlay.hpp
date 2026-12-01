@@ -10,18 +10,20 @@
 #include <hyprutils/signal/Signal.hpp>
 
 namespace Hyprtoolkit {
+    class CCanvasElement;
     class IBackend;
     class IWindow;
     class CImageElement;
 }
 
+class CAnnotations;
 class CSelection;
 class CSelectionView;
 
 // covers an output with what was captured of it
 class COverlay {
   public:
-    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, const SCapture& capture);
+    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, const SCapture& capture);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
@@ -46,21 +48,25 @@ class COverlay {
     void onKey(uint32_t keysym);
     void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
+    void redrawAnnotations(const Hyprutils::Math::CBox& region);
     void updateToolbar();
 
     // to the layout of all outputs
-    Hyprutils::Math::Vector2D      toGlobal(const Hyprutils::Math::Vector2D& local) const;
+    Hyprutils::Math::Vector2D       toGlobal(const Hyprutils::Math::Vector2D& local) const;
 
-    SP<CSelection>                 m_selection;
-    SCapture                       m_capture;
+    SP<CSelection>                  m_selection;
+    SP<CAnnotations>                m_annotations;
+    SCapture                        m_capture;
 
-    SP<Hyprtoolkit::IWindow>       m_window;
-    SP<Hyprtoolkit::CImageElement> m_image;
-    UP<CSelectionView>             m_selectionView;
-    UP<CToolbar>                   m_toolbar;
+    SP<Hyprtoolkit::IWindow>        m_window;
+    SP<Hyprtoolkit::CImageElement>  m_image;
+    SP<Hyprtoolkit::CCanvasElement> m_canvas;
+    UP<CSelectionView>              m_selectionView;
+    UP<CToolbar>                    m_toolbar;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener action;
+        Hyprutils::Signal::CHyprSignalListener annotationsChanged;
         Hyprutils::Signal::CHyprSignalListener key;
         Hyprutils::Signal::CHyprSignalListener layerClosed;
         Hyprutils::Signal::CHyprSignalListener outputRemoved;

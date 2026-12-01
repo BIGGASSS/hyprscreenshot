@@ -2,10 +2,13 @@
 #include "SelectionView.hpp"
 #include "ToolbarPlacement.hpp"
 
+#include "../annotation/Annotations.hpp"
+#include "../annotation/Draw.hpp"
 #include "../selection/Selection.hpp"
 
 #include <hyprtoolkit/core/Output.hpp>
 #include <hyprtoolkit/core/Screencopy.hpp>
+#include <hyprtoolkit/element/Canvas.hpp>
 #include <hyprtoolkit/element/Image.hpp>
 #include <hyprtoolkit/window/Window.hpp>
 
@@ -28,7 +31,8 @@ static ePointerShape shapeFor(eResizeEdge edges) {
     }
 }
 
-COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, const SCapture& capture) : m_selection(selection), m_capture(capture) {
+COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, const SCapture& capture) :
+    m_selection(selection), m_annotations(annotations), m_capture(capture) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -49,17 +53,29 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, const SCaptur
                   ->size({CDynamicSize::HT_SIZE_PERCENT, CDynamicSize::HT_SIZE_PERCENT, {1, 1}})
                   ->commence();
 
+    m_canvas = CCanvasBuilder::begin()
+                   ->draw([annotations, screen = m_capture.box](cairo_t* cairo, const CBox& region) {
+                       cairo_translate(cairo, -screen.x, -screen.y);
+                       Annotation::draw(cairo, annotations->strokes(), region.copy().translate(screen.pos()), Annotation::CHANNELS_BGRA);
+                   })
+                   ->commence();
+
+    // it's as big as the screen, so only if it's needed
+    m_canvas->setVisible(false);
+
     m_window->m_rootElement->addChild(m_image);
+    m_window->m_rootElement->addChild(m_canvas);
 
     m_selectionView = makeUnique<CSelectionView>(backend, m_window->m_rootElement, m_capture.box);
     m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
 
     initInput();
 
-    m_listeners.action           = m_toolbar->m_events.action.forward(m_events.action);
-    m_listeners.selectionChanged = m_selection->m_events.changed.listen([this] { update(); });
-    m_listeners.layerClosed      = m_window->m_events.layerClosed.listen([this] { m_events.closed.emit(); });
-    m_listeners.outputRemoved    = m_capture.output->m_events.removed.listen([this] { m_events.closed.emit(); });
+    m_listeners.action             = m_toolbar->m_events.action.forward(m_events.action);
+    m_listeners.annotationsChanged = m_annotations->m_events.changed.listen([this](const CBox& region) { redrawAnnotations(region); });
+    m_listeners.selectionChanged   = m_selection->m_events.changed.listen([this] { update(); });
+    m_listeners.layerClosed        = m_window->m_events.layerClosed.listen([this] { m_events.closed.emit(); });
+    m_listeners.outputRemoved      = m_capture.output->m_events.removed.listen([this] { m_events.closed.emit(); });
 }
 
 COverlay::~COverlay() {
@@ -128,6 +144,14 @@ SP<IOutput> COverlay::output() const {
 void COverlay::update() {
     m_selectionView->update(m_selection->box());
     updateToolbar();
+}
+
+void COverlay::redrawAnnotations(const CBox& region) {
+    if (!region.overlaps(m_capture.box))
+        return;
+
+    m_canvas->setVisible(true);
+    m_canvas->redraw(region.copy().translate(-m_capture.box.pos()));
 }
 
 void COverlay::updateToolbar() {
