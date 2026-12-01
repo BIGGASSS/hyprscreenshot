@@ -151,6 +151,7 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
 
 bool COverlay::onShortcut(uint32_t key, bool shift) {
     switch (key) {
+        case XKB_KEY_a: m_selection->selectScreen(m_capture.box.middle()); return true;
         case XKB_KEY_c: triggerAction(TOOLBAR_ACTION_COPY); return true;
         case XKB_KEY_s: triggerAction(TOOLBAR_ACTION_SAVE); return true;
         case XKB_KEY_z:
