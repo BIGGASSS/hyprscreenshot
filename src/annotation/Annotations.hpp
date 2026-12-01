@@ -29,6 +29,7 @@ class CAnnotations {
     void                        end();
 
     void                        undo();
+    void                        redo();
 
     bool                        drawing() const;
     const std::vector<SStroke>& strokes() const;
@@ -40,5 +41,9 @@ class CAnnotations {
 
   private:
     std::vector<SStroke> m_strokes;
+
+    // the last one is the first to come back
+    std::vector<SStroke> m_undone;
+
     bool                 m_drawing = false;
 };

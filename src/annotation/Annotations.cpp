@@ -42,17 +42,31 @@ void CAnnotations::move(const Vector2D& pos) {
 }
 
 void CAnnotations::end() {
+    if (!m_drawing)
+        return;
+
     m_drawing = false;
+    m_undone.clear();
 }
 
 void CAnnotations::undo() {
     if (m_strokes.empty() || m_drawing)
         return;
 
-    const auto BOUNDS = m_strokes.back().bounds();
+    const auto& STROKE = m_undone.emplace_back(std::move(m_strokes.back()));
     m_strokes.pop_back();
 
-    m_events.changed.emit(BOUNDS);
+    m_events.changed.emit(STROKE.bounds());
+}
+
+void CAnnotations::redo() {
+    if (m_undone.empty() || m_drawing)
+        return;
+
+    const auto& STROKE = m_strokes.emplace_back(std::move(m_undone.back()));
+    m_undone.pop_back();
+
+    m_events.changed.emit(STROKE.bounds());
 }
 
 bool CAnnotations::drawing() const {

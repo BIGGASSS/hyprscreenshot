@@ -86,3 +86,42 @@ TEST_F(CAnnotationsTest, undo) {
     m_annotations.undo();
     EXPECT_TRUE(m_annotations.strokes().empty());
 }
+
+TEST_F(CAnnotationsTest, redo) {
+    for (double i = 0; i < 3; ++i) {
+        m_annotations.begin(RED, 4, {i * 100, 0.0});
+        m_annotations.end();
+    }
+
+    // nothing to redo
+    m_annotations.redo();
+    EXPECT_EQ(m_annotations.strokes().size(), 3);
+
+    m_annotations.undo();
+    m_annotations.undo();
+    m_annotations.redo();
+    ASSERT_EQ(m_annotations.strokes().size(), 2);
+    EXPECT_EQ(m_annotations.strokes().back().points.front(), Vector2D(100, 0));
+    EXPECT_EQ(m_changes.back(), CBox(98, -2, 4, 4));
+
+    m_annotations.redo();
+    ASSERT_EQ(m_annotations.strokes().size(), 3);
+    EXPECT_EQ(m_annotations.strokes().back().points.front(), Vector2D(200, 0));
+}
+
+TEST_F(CAnnotationsTest, newStrokesClearWhatCanBeRedone) {
+    m_annotations.begin(RED, 4, {0, 0});
+    m_annotations.end();
+    m_annotations.undo();
+
+    m_annotations.begin(RED, 4, {50, 50});
+
+    // not while it's being drawn
+    m_annotations.redo();
+    EXPECT_EQ(m_annotations.strokes().size(), 1);
+
+    m_annotations.end();
+    m_annotations.redo();
+    ASSERT_EQ(m_annotations.strokes().size(), 1);
+    EXPECT_EQ(m_annotations.strokes().front().points.front(), Vector2D(50, 50));
+}

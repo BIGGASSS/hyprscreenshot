@@ -131,7 +131,13 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
                 m_events.action.emit(TOOLBAR_ACTION_COPY_AND_SAVE);
             break;
         case XKB_KEY_z:
-            if (event.modMask & Input::HT_MODIFIER_CTRL)
+        case XKB_KEY_Z: // caps lock, too
+            if (!(event.modMask & Input::HT_MODIFIER_CTRL))
+                break;
+
+            if (event.modMask & Input::HT_MODIFIER_SHIFT)
+                m_annotations->redo();
+            else
                 m_annotations->undo();
             break;
         default: break;
