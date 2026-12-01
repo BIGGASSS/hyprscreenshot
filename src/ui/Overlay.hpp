@@ -1,10 +1,16 @@
 #pragma once
 
 #include "Toolbar.hpp"
+#include "ToolbarPlacement.hpp"
 
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 
+#include <vector>
+
+#include <hyprtoolkit/core/Input.hpp>
+#include <hyprtoolkit/types/PointerShape.hpp>
+#include <hyprutils/math/Box.hpp>
 #include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Listener.hpp>
 #include <hyprutils/signal/Signal.hpp>
@@ -19,11 +25,13 @@ namespace Hyprtoolkit {
 class CAnnotations;
 class CSelection;
 class CSelectionView;
+class CTools;
+class CToolsBar;
 
 // covers an output with what was captured of it
 class COverlay {
   public:
-    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, const SCapture& capture);
+    COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, const SCapture& capture);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
@@ -45,17 +53,24 @@ class COverlay {
 
   private:
     void initInput();
-    void onKey(uint32_t keysym);
+    void onKey(const Hyprtoolkit::Input::SKeyboardKeyEvent& event);
+    void onPress(const Hyprutils::Math::Vector2D& pos);
+    void onRelease();
     void onMouseMove(const Hyprutils::Math::Vector2D& pos);
     void update();
     void redrawAnnotations(const Hyprutils::Math::CBox& region);
-    void updateToolbar();
+    void updateBars();
+
+    // shows the bar if it fits on this screen, and adds it to what's occupied
+    void                       placeBar(CFloatingBar& bar, UI::eToolbarSide side, std::vector<Hyprutils::Math::CBox>& occupied);
+    Hyprtoolkit::ePointerShape shapeAt(const Hyprutils::Math::Vector2D& pos) const;
 
     // to the layout of all outputs
     Hyprutils::Math::Vector2D       toGlobal(const Hyprutils::Math::Vector2D& local) const;
 
     SP<CSelection>                  m_selection;
     SP<CAnnotations>                m_annotations;
+    SP<CTools>                      m_tools;
     SCapture                        m_capture;
 
     SP<Hyprtoolkit::IWindow>        m_window;
@@ -63,6 +78,7 @@ class COverlay {
     SP<Hyprtoolkit::CCanvasElement> m_canvas;
     UP<CSelectionView>              m_selectionView;
     UP<CToolbar>                    m_toolbar;
+    UP<CToolsBar>                   m_toolsBar;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener action;
@@ -71,5 +87,6 @@ class COverlay {
         Hyprutils::Signal::CHyprSignalListener layerClosed;
         Hyprutils::Signal::CHyprSignalListener outputRemoved;
         Hyprutils::Signal::CHyprSignalListener selectionChanged;
+        Hyprutils::Signal::CHyprSignalListener toolsChanged;
     } m_listeners;
 };

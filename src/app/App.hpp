@@ -17,6 +17,7 @@ namespace Hyprtoolkit {
 class CAnnotations;
 class COverlay;
 class CSelection;
+class CTools;
 
 struct SAppOptions {
     // the default one if not set
@@ -46,6 +47,7 @@ class CApp {
     UP<CCapturer>             m_capturer;
     SP<CSelection>            m_selection;
     SP<CAnnotations>          m_annotations;
+    SP<CTools>                m_tools;
     std::vector<SCapture>     m_captures;
     std::vector<SP<COverlay>> m_overlays;
 

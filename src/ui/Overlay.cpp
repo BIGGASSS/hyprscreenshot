@@ -1,9 +1,10 @@
 #include "Overlay.hpp"
 #include "SelectionView.hpp"
-#include "ToolbarPlacement.hpp"
+#include "ToolsBar.hpp"
 
 #include "../annotation/Annotations.hpp"
 #include "../annotation/Draw.hpp"
+#include "../annotation/Tools.hpp"
 #include "../selection/Selection.hpp"
 
 #include <hyprtoolkit/core/Output.hpp>
@@ -17,7 +18,10 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-static ePointerShape shapeFor(eResizeEdge edges) {
+static const CHyprColor STROKE_COLOR = {0.9F, 0.1F, 0.14F, 1.F};
+constexpr double        STROKE_WIDTH = 4;
+
+static ePointerShape    shapeFor(eResizeEdge edges) {
     switch (edges) {
         case HT_RESIZE_EDGE_TOP:
         case HT_RESIZE_EDGE_BOTTOM: return HT_POINTER_RESIZE_NS;
@@ -31,8 +35,8 @@ static ePointerShape shapeFor(eResizeEdge edges) {
     }
 }
 
-COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, const SCapture& capture) :
-    m_selection(selection), m_annotations(annotations), m_capture(capture) {
+COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, const SCapture& capture) :
+    m_selection(selection), m_annotations(annotations), m_tools(tools), m_capture(capture) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -69,11 +73,14 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_selectionView = makeUnique<CSelectionView>(backend, m_window->m_rootElement, m_capture.box);
     m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
 
+    m_toolsBar = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
+
     initInput();
 
     m_listeners.action             = m_toolbar->m_events.action.forward(m_events.action);
     m_listeners.annotationsChanged = m_annotations->m_events.changed.listen([this](const CBox& region) { redrawAnnotations(region); });
     m_listeners.selectionChanged   = m_selection->m_events.changed.listen([this] { update(); });
+    m_listeners.toolsChanged       = m_tools->m_events.changed.listen([this] { updateBars(); });
     m_listeners.layerClosed        = m_window->m_events.layerClosed.listen([this] { m_events.closed.emit(); });
     m_listeners.outputRemoved      = m_capture.output->m_events.removed.listen([this] { m_events.closed.emit(); });
 }
@@ -86,7 +93,7 @@ COverlay::~COverlay() {
 void COverlay::initInput() {
     m_listeners.key = m_window->m_events.keyboardKey.listen([this](const Input::SKeyboardKeyEvent& event) {
         if (event.down)
-            onKey(event.xkbKeysym);
+            onKey(event);
     });
 
     m_image->setReceivesMouse(true);
@@ -97,20 +104,26 @@ void COverlay::initInput() {
             return;
 
         if (event.down)
-            m_selection->press(toGlobal(event.local));
+            onPress(toGlobal(event.local));
         else
-            m_selection->release();
+            onRelease();
     });
 
     m_image->setMouseMove([this](const Vector2D& local) { onMouseMove(toGlobal(local)); });
 
     // the release might never reach us
-    m_image->setMouseLeave([this] { m_selection->release(); });
+    m_image->setMouseLeave([this] { onRelease(); });
 }
 
-void COverlay::onKey(uint32_t keysym) {
-    switch (keysym) {
-        case XKB_KEY_Escape: m_events.cancelled.emit(); break;
+void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
+    switch (event.xkbKeysym) {
+        case XKB_KEY_Escape:
+            // not right away, it would be a shame to lose what was drawn
+            if (m_tools->selected() != TOOL_POINTER)
+                m_tools->select(TOOL_POINTER);
+            else
+                m_events.cancelled.emit();
+            break;
         case XKB_KEY_Return:
         case XKB_KEY_KP_Enter:
             if (m_selection->box() && !m_selection->dragging())
@@ -120,13 +133,32 @@ void COverlay::onKey(uint32_t keysym) {
     }
 }
 
+void COverlay::onPress(const Vector2D& pos) {
+    if (m_tools->selected() == TOOL_PENCIL)
+        m_annotations->begin(STROKE_COLOR, STROKE_WIDTH, pos);
+    else
+        m_selection->press(pos);
+}
+
+// whatever was pressed, the tool might have changed
+void COverlay::onRelease() {
+    m_annotations->end();
+    m_selection->release();
+}
+
 void COverlay::onMouseMove(const Vector2D& pos) {
+    m_annotations->move(pos);
     m_selection->move(pos);
 
-    if (m_selection->dragging())
-        return;
+    if (!m_selection->dragging())
+        m_image->setPointerShape(shapeAt(pos));
+}
 
-    m_image->setPointerShape(m_selection->movableAt(pos) ? HT_POINTER_MOVE : shapeFor(m_selection->edgesAt(pos)));
+ePointerShape COverlay::shapeAt(const Vector2D& pos) const {
+    if (m_tools->selected() == TOOL_PENCIL)
+        return HT_POINTER_CROSSHAIR;
+
+    return m_selection->movableAt(pos) ? HT_POINTER_MOVE : shapeFor(m_selection->edgesAt(pos));
 }
 
 bool COverlay::open() {
@@ -143,7 +175,7 @@ SP<IOutput> COverlay::output() const {
 
 void COverlay::update() {
     m_selectionView->update(m_selection->box());
-    updateToolbar();
+    updateBars();
 }
 
 void COverlay::redrawAnnotations(const CBox& region) {
@@ -154,16 +186,27 @@ void COverlay::redrawAnnotations(const CBox& region) {
     m_canvas->redraw(region.copy().translate(-m_capture.box.pos()));
 }
 
-void COverlay::updateToolbar() {
-    const auto& SELECTED = m_selection->box();
-    const auto  BOX = SELECTED && !m_selection->dragging() ? UI::placeToolbar(UI::TOOLBAR_SIDE_BOTTOM, *SELECTED, m_selection->screens(), m_toolbar->bar().size()) : std::nullopt;
+void COverlay::updateBars() {
+    std::vector<CBox> occupied;
+    placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, occupied);
+    placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, occupied);
+}
 
-    if (!BOX || !m_capture.box.containsPoint(BOX->pos())) {
-        m_toolbar->bar().hide();
+void COverlay::placeBar(CFloatingBar& bar, UI::eToolbarSide side, std::vector<CBox>& occupied) {
+    const auto& SELECTED = m_selection->box();
+    const auto  BOX      = SELECTED && !m_selection->dragging() ? UI::placeToolbar(side, *SELECTED, m_selection->screens(), bar.size(), occupied) : std::nullopt;
+
+    if (!BOX) {
+        bar.hide();
         return;
     }
 
-    m_toolbar->bar().show(BOX->pos() - m_capture.box.pos());
+    occupied.emplace_back(*BOX);
+
+    if (m_capture.box.containsPoint(BOX->pos()))
+        bar.show(BOX->pos() - m_capture.box.pos());
+    else
+        bar.hide();
 }
 
 Vector2D COverlay::toGlobal(const Vector2D& local) const {

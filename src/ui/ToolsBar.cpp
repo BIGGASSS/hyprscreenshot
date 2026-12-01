@@ -1,0 +1,63 @@
+#include "ToolsBar.hpp"
+
+#include <span>
+#include <vector>
+
+#include <hyprtoolkit/core/Backend.hpp>
+#include <hyprtoolkit/palette/Palette.hpp>
+
+using namespace Hyprtoolkit;
+using namespace Hyprutils::Math;
+
+static void fillPolygon(cairo_t* cairo, std::span<const Vector2D> points) {
+    for (const auto& p : points) {
+        cairo_line_to(cairo, p.x, p.y);
+    }
+
+    cairo_close_path(cairo);
+    cairo_fill(cairo);
+}
+
+static void drawPointer(cairo_t* cairo) {
+    static const std::vector<Vector2D> ARROW = {{0.2, 0.05}, {0.2, 0.83}, {0.39, 0.66}, {0.52, 0.95}, {0.65, 0.89}, {0.52, 0.61}, {0.77, 0.59}};
+    fillPolygon(cairo, ARROW);
+}
+
+static void drawPencil(cairo_t* cairo) {
+    static const std::vector<Vector2D> TIP    = {{0.05, 0.95}, {0.11, 0.7}, {0.3, 0.89}};
+    static const std::vector<Vector2D> BODY   = {{0.16, 0.65}, {0.62, 0.19}, {0.81, 0.38}, {0.35, 0.84}};
+    static const std::vector<Vector2D> ERASER = {{0.67, 0.14}, {0.76, 0.05}, {0.95, 0.24}, {0.86, 0.33}};
+
+    fillPolygon(cairo, TIP);
+    fillPolygon(cairo, BODY);
+    fillPolygon(cairo, ERASER);
+}
+
+static CBarButton::DrawFn withTextColor(const SP<IBackend>& backend, void (*draw)(cairo_t*)) {
+    return [weak = WP<IBackend>{backend}, draw](cairo_t* cairo) {
+        const auto COLOR = weak->getPalette()->m_colors.text;
+        cairo_set_source_rgba(cairo, COLOR.r, COLOR.g, COLOR.b, COLOR.a);
+        draw(cairo);
+    };
+}
+
+CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) :
+    m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL), m_pointer(backend, withTextColor(backend, drawPointer), [this] { m_tools->select(TOOL_POINTER); }),
+    m_pencil(backend, withTextColor(backend, drawPencil), [this] { m_tools->select(TOOL_PENCIL); }) {
+
+    m_bar.add(m_pointer.element());
+    m_bar.add(m_pencil.element());
+
+    m_listeners.changed = m_tools->m_events.changed.listen([this] { update(); });
+
+    update();
+}
+
+CFloatingBar& CToolsBar::bar() {
+    return m_bar;
+}
+
+void CToolsBar::update() {
+    m_pointer.setSelected(m_tools->selected() == TOOL_POINTER);
+    m_pencil.setSelected(m_tools->selected() == TOOL_PENCIL);
+}

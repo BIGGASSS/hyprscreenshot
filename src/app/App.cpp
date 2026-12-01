@@ -1,6 +1,7 @@
 #include "App.hpp"
 
 #include "../annotation/Annotations.hpp"
+#include "../annotation/Tools.hpp"
 #include "../helpers/Logger.hpp"
 #include "../output/Annotate.hpp"
 #include "../output/Cairo.hpp"
@@ -59,6 +60,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
     m_captures    = captures;
     m_selection   = makeShared<CSelection>();
     m_annotations = makeShared<CAnnotations>();
+    m_tools       = makeShared<CTools>();
     resetSelection();
 
     for (const auto& c : m_captures) {
@@ -76,7 +78,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::addOverlay(const SCapture& capture) {
-    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, capture));
+    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, capture));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });
@@ -104,6 +106,9 @@ void CApp::resetSelection() {
     std::vector<CBox> screens;
     std::ranges::transform(m_captures, std::back_inserter(screens), &SCapture::box);
     m_selection->setScreens(std::move(screens));
+
+    // there's nothing to switch back with
+    m_tools->select(TOOL_POINTER);
 }
 
 void CApp::finish(eToolbarAction action) {
