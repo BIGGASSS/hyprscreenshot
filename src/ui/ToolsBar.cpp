@@ -35,6 +35,16 @@ static void drawPencil(cairo_t* cairo) {
     fillPolygon(cairo, ERASER);
 }
 
+static void drawHighlighter(cairo_t* cairo) {
+    static const std::vector<Vector2D> TIP    = {{0.2, 0.62}, {0.38, 0.8}, {0.31, 0.87}, {0.08, 0.87}};
+    static const std::vector<Vector2D> BODY   = {{0.28, 0.5}, {0.7, 0.08}, {0.92, 0.3}, {0.5, 0.72}};
+    static const std::vector<Vector2D> MARKED = {{0.45, 0.86}, {0.95, 0.86}, {0.95, 0.97}, {0.45, 0.97}};
+
+    fillPolygon(cairo, TIP);
+    fillPolygon(cairo, BODY);
+    fillPolygon(cairo, MARKED);
+}
+
 static void strokeOutline(cairo_t* cairo) {
     cairo_set_line_width(cairo, 0.1);
     cairo_set_line_cap(cairo, CAIRO_LINE_CAP_ROUND);
@@ -101,11 +111,11 @@ struct SToolIcon {
     void (*draw)(cairo_t*) = nullptr;
 };
 
-// from top to bottom
+// in the order they're shown in
 constexpr std::array ICONS = {
-    SToolIcon{.tool = TOOL_POINTER, .draw = drawPointer}, SToolIcon{.tool = TOOL_PENCIL, .draw = drawPencil},       SToolIcon{.tool = TOOL_LINE, .draw = drawLine},
-    SToolIcon{.tool = TOOL_ARROW, .draw = drawArrow},     SToolIcon{.tool = TOOL_RECTANGLE, .draw = drawRectangle}, SToolIcon{.tool = TOOL_ELLIPSE, .draw = drawEllipse},
-    SToolIcon{.tool = TOOL_BLUR, .draw = drawBlur},       SToolIcon{.tool = TOOL_COVER, .draw = drawCover},
+    SToolIcon{.tool = TOOL_POINTER, .draw = drawPointer}, SToolIcon{.tool = TOOL_PENCIL, .draw = drawPencil}, SToolIcon{.tool = TOOL_HIGHLIGHTER, .draw = drawHighlighter},
+    SToolIcon{.tool = TOOL_LINE, .draw = drawLine},       SToolIcon{.tool = TOOL_ARROW, .draw = drawArrow},   SToolIcon{.tool = TOOL_RECTANGLE, .draw = drawRectangle},
+    SToolIcon{.tool = TOOL_ELLIPSE, .draw = drawEllipse}, SToolIcon{.tool = TOOL_BLUR, .draw = drawBlur},     SToolIcon{.tool = TOOL_COVER, .draw = drawCover},
 };
 
 CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) : m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL) {

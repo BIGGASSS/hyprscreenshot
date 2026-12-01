@@ -12,7 +12,12 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-constexpr double                STROKE_WIDTH = 4;
+constexpr double STROKE_WIDTH = 4;
+
+constexpr float  HIGHLIGHTER_ALPHA = 0.4F;
+
+// times the width
+constexpr double                HIGHLIGHTER_SIZE = 5;
 
 const std::array<CHyprColor, 6> CTools::COLORS = {
     CHyprColor{0.9F, 0.1F, 0.14F, 1.F},   // red
@@ -21,6 +26,12 @@ const std::array<CHyprColor, 6> CTools::COLORS = {
     CHyprColor{0.1F, 0.45F, 0.95F, 1.F},  // blue
     CHyprColor{1.F, 1.F, 1.F, 1.F},       CHyprColor{0.F, 0.F, 0.F, 1.F},
 };
+
+static SAnnotationStyle highlighted(SAnnotationStyle style) {
+    style.color.a = HIGHLIGHTER_ALPHA;
+    style.width *= HIGHLIGHTER_SIZE;
+    return style;
+}
 
 CTools::CTools(SP<CBlurredScreens> blurredScreens) : m_blurredScreens(blurredScreens) {
     ;
@@ -66,6 +77,7 @@ UP<IAnnotation> CTools::annotate(const Vector2D& start) const {
     switch (m_tool) {
         case TOOL_POINTER: return nullptr;
         case TOOL_PENCIL: return makeUnique<CFreehand>(STYLE, start);
+        case TOOL_HIGHLIGHTER: return makeUnique<CFreehand>(highlighted(STYLE), start);
         case TOOL_LINE: return makeUnique<CLine>(STYLE, start);
         case TOOL_ARROW: return makeUnique<CArrow>(STYLE, start);
         case TOOL_RECTANGLE: return makeUnique<CRectangle>(STYLE, start);

@@ -164,3 +164,13 @@ TEST_F(CShapesTest, cover) {
         }
     }
 }
+
+TEST_F(CShapesTest, transparentFreehandDoesNotAddUp) {
+    CFreehand freehand{{.color = {1.F, 0.F, 0.F, 0.4F}, .width = 20}, {20, 50}};
+    freehand.moveTo({80, 50});
+    freehand.moveTo({20, 50});
+    freehand.moveTo({80, 50});
+    draw(freehand);
+
+    EXPECT_NEAR(pixelAt(50, 50)[3], 102, 1);
+}

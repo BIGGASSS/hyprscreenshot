@@ -16,6 +16,7 @@ class IAnnotation;
 enum eTool : uint8_t {
     TOOL_POINTER = 0,
     TOOL_PENCIL,
+    TOOL_HIGHLIGHTER,
     TOOL_LINE,
     TOOL_ARROW,
     TOOL_RECTANGLE,
