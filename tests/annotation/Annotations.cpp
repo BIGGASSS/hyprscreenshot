@@ -1,6 +1,7 @@
 #include "annotation/Annotations.hpp"
 #include "annotation/DrawTarget.hpp"
 #include "annotation/shapes/Freehand.hpp"
+#include "annotation/shapes/Line.hpp"
 #include "helpers/Memory.hpp"
 #include "output/Cairo.hpp"
 
@@ -19,8 +20,9 @@ class CAnnotationsTest : public testing::Test {
         m_annotations.m_events.changed.listenStatic([this](const CBox& box) { m_changes.emplace_back(box); });
     }
 
+    template <typename T = CFreehand>
     void begin(const Vector2D& pos) {
-        m_annotations.begin(makeUnique<CFreehand>(STYLE, pos), pos);
+        m_annotations.begin(makeUnique<T>(STYLE, pos), pos);
     }
 
     CAnnotations      m_annotations;
@@ -169,4 +171,27 @@ TEST_F(CAnnotationsTest, outsideOfTheRegionIsNotDrawn) {
 
     EXPECT_FALSE(DRAWN({0, 0, 100, 40}));
     EXPECT_TRUE(DRAWN({0, 0, 100, 49}));
+}
+
+TEST_F(CAnnotationsTest, emptyOnesAreDropped) {
+    begin({0, 0});
+    m_annotations.end();
+    m_annotations.undo();
+
+    begin<CLine>({50, 50});
+    m_annotations.end();
+    EXPECT_FALSE(m_annotations.drawing());
+    EXPECT_TRUE(m_annotations.items().empty());
+    EXPECT_EQ(m_changes.back(), CBox(48, 48, 4, 4));
+
+    // back where it started
+    begin<CLine>({50, 50});
+    m_annotations.move({70, 70});
+    m_annotations.move({50, 50});
+    m_annotations.end();
+    EXPECT_TRUE(m_annotations.items().empty());
+
+    // it never happened
+    m_annotations.redo();
+    EXPECT_EQ(m_annotations.items().size(), 1);
 }

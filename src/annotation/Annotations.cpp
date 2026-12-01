@@ -31,6 +31,11 @@ void CAnnotations::end() {
     if (!m_drawing)
         return;
 
+    if (m_items.back()->empty()) {
+        cancel();
+        return;
+    }
+
     m_drawing = false;
     m_undone.clear();
 }

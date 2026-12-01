@@ -13,6 +13,7 @@ class CFreehand : public IAnnotation {
 
     virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos);
     virtual Hyprutils::Math::CBox bounds() const;
+    virtual bool                  empty() const;
     virtual void                  draw(const SDrawTarget& target) const;
 
   private:

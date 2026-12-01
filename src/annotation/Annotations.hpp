@@ -19,6 +19,8 @@ class CAnnotations {
 
     void begin(UP<IAnnotation>&& annotation, const Hyprutils::Math::Vector2D& pos);
     void move(const Hyprutils::Math::Vector2D& pos);
+
+    // drops it if it's empty
     void end();
 
     // drops what is being drawn. Returns whether there was anything

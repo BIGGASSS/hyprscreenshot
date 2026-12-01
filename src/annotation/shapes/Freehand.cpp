@@ -21,6 +21,11 @@ CBox CFreehand::bounds() const {
     return boundsFrom(0);
 }
 
+// a dot is fine
+bool CFreehand::empty() const {
+    return false;
+}
+
 CBox CFreehand::boundsFrom(size_t point) const {
     Vector2D min = m_points.back();
     Vector2D max = m_points.back();

@@ -20,8 +20,12 @@ class IAnnotation {
     virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos) = 0;
 
     // everything it draws onto
-    virtual Hyprutils::Math::CBox bounds() const                        = 0;
-    virtual void                  draw(const SDrawTarget& target) const = 0;
+    virtual Hyprutils::Math::CBox bounds() const = 0;
+
+    // whether there is nothing worth keeping
+    virtual bool empty() const = 0;
+
+    virtual void draw(const SDrawTarget& target) const = 0;
 
   protected:
     IAnnotation() = default;

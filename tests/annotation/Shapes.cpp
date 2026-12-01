@@ -1,5 +1,8 @@
 #include "annotation/DrawTarget.hpp"
+#include "annotation/shapes/Ellipse.hpp"
 #include "annotation/shapes/Freehand.hpp"
+#include "annotation/shapes/Line.hpp"
+#include "annotation/shapes/Rectangle.hpp"
 #include "helpers/Memory.hpp"
 #include "output/Cairo.hpp"
 
@@ -66,4 +69,50 @@ TEST_F(CShapesTest, channels) {
     draw(CFreehand{RED, {50, 50}}, CHANNELS_BGRA);
 
     EXPECT_EQ(pixelAt(50, 50), (CPixel{0, 0, 255, 255}));
+}
+
+TEST_F(CShapesTest, line) {
+    draw(drag<CLine>(RED, {80, 50}, {20, 50}));
+
+    EXPECT_EQ(pixelAt(50, 48), (CPixel{255, 0, 0, 255}));
+    EXPECT_EQ(pixelAt(50, 47)[3], 0);
+}
+
+TEST_F(CShapesTest, movingChangesWhatIsNotCoveredAnymore) {
+    CLine line{RED, {50, 50}};
+
+    EXPECT_EQ(line.moveTo({80, 60}), CBox(48, 48, 34, 14));
+    EXPECT_EQ(line.moveTo({40, 30}), CBox(38, 28, 44, 34));
+    EXPECT_EQ(line.bounds(), CBox(38, 28, 14, 24));
+}
+
+TEST_F(CShapesTest, rectangle) {
+    // whichever way it was dragged
+    draw(drag<CRectangle>(RED, {80, 70}, {20, 30}));
+
+    for (const auto& [x, y] : std::vector<std::pair<size_t, size_t>>{{20, 50}, {79, 50}, {50, 30}, {50, 69}, {19, 31}, {80, 68}}) {
+        EXPECT_EQ(pixelAt(x, y), (CPixel{255, 0, 0, 255})) << x << " " << y;
+    }
+
+    EXPECT_EQ(pixelAt(50, 50)[3], 0);
+    EXPECT_EQ(pixelAt(17, 50)[3], 0);
+    EXPECT_EQ(pixelAt(82, 50)[3], 0);
+}
+
+TEST_F(CShapesTest, ellipse) {
+    draw(drag<CEllipse>(RED, {80, 70}, {20, 30}));
+
+    for (const auto& [x, y] : std::vector<std::pair<size_t, size_t>>{{20, 50}, {79, 50}, {50, 30}, {50, 69}}) {
+        EXPECT_EQ(pixelAt(x, y), (CPixel{255, 0, 0, 255})) << x << " " << y;
+    }
+
+    EXPECT_EQ(pixelAt(50, 50)[3], 0);
+    EXPECT_EQ(pixelAt(22, 32)[3], 0);
+}
+
+TEST_F(CShapesTest, flatEllipseIsALine) {
+    draw(drag<CEllipse>(RED, {20, 50}, {80, 50}));
+
+    EXPECT_EQ(pixelAt(50, 50), (CPixel{255, 0, 0, 255}));
+    EXPECT_EQ(pixelAt(50, 46)[3], 0);
 }
