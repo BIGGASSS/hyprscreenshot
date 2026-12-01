@@ -3,6 +3,7 @@
   stdenv,
   cmake,
   pkg-config,
+  gtest,
   hyprtoolkit,
   hyprutils,
   libdrm,
@@ -22,6 +23,7 @@ stdenv.mkDerivation {
   ];
 
   buildInputs = [
+    gtest
     hyprtoolkit
     hyprutils
     libdrm

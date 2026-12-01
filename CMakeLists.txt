@@ -44,9 +44,11 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
   if(CMAKE_BUILD_TYPE MATCHES Debug OR CMAKE_BUILD_TYPE MATCHES DEBUG)
     message(STATUS "Configuring hyprscreenshot in Debug")
     add_compile_definitions(HYPRSCREENSHOT_DEBUG)
+    set(BUILD_TESTING ON)
   else()
     add_compile_options(-O3)
     message(STATUS "Configuring hyprscreenshot in Release")
+    set(BUILD_TESTING OFF)
   endif()
 
   file(GLOB_RECURSE SRCFILES CONFIGURE_DEPENDS "src/*.cpp" "include/*.hpp")
@@ -54,6 +56,23 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
   add_executable(hyprscreenshot ${SRCFILES})
 
   target_link_libraries(hyprscreenshot PkgConfig::deps)
+
+  # Tests
+  if(BUILD_TESTING)
+    enable_testing()
+
+    find_package(GTest CONFIG REQUIRED)
+    include(GoogleTest)
+
+    file(GLOB_RECURSE TESTFILES CONFIGURE_DEPENDS "tests/*.cpp")
+    list(FILTER SRCFILES EXCLUDE REGEX "src/main.cpp$")
+
+    add_executable(hyprscreenshot_tests ${TESTFILES} ${SRCFILES})
+    target_include_directories(hyprscreenshot_tests PRIVATE "./src")
+    target_link_libraries(hyprscreenshot_tests PRIVATE GTest::gtest_main PkgConfig::deps)
+
+    gtest_discover_tests(hyprscreenshot_tests)
+  endif()
 
   install(
     FILES contrib/hyprscreenshot.desktop
