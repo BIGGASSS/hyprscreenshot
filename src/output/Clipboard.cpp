@@ -1,11 +1,9 @@
 #include "Clipboard.hpp"
 
 #include "../helpers/Memory.hpp"
+#include "../helpers/OS.hpp"
 
 #include <cerrno>
-#include <cstdlib>
-#include <filesystem>
-#include <ranges>
 #include <string_view>
 #include <system_error>
 
@@ -17,29 +15,14 @@
 
 using namespace Hyprutils::OS;
 
-constexpr const char* COPY_BINARY = "wl-copy";
-
-// a detached process can't tell us it doesn't exist
-static bool inPath(std::string_view binary) {
-    const auto PATH = std::getenv("PATH");
-    if (!PATH)
-        return false;
-
-    for (const auto& d : std::views::split(std::string_view{PATH}, ':')) {
-        const auto FILE = std::filesystem::path{std::string_view{d}} / binary;
-        if (access(FILE.c_str(), X_OK) == 0)
-            return true;
-    }
-
-    return false;
-}
+constexpr const char*               COPY_BINARY = "wl-copy";
 
 static std::unexpected<std::string> lastError(std::string_view what) {
     return std::unexpected(std::string{what} + ": " + std::system_category().message(errno));
 }
 
 std::expected<void, std::string> Output::copyPNG(std::span<const uint8_t> data) {
-    if (!inPath(COPY_BINARY))
+    if (!OS::inPath(COPY_BINARY))
         return std::unexpected("wl-copy not found, is wl-clipboard installed?");
 
     // not a pipe, we'd have to wait until it's read
