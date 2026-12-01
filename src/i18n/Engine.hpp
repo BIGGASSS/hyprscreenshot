@@ -15,6 +15,8 @@ namespace I18n {
         TXT_KEY_TOOLBAR_COPY_AND_SAVE,
         TXT_KEY_TOOLBAR_DONE,
 
+        TXT_KEY_OCR_NO_TEXT,
+
         TXT_KEY_NOTIF_SAVED_AND_COPIED,
         TXT_KEY_NOTIF_SAVED,
         TXT_KEY_NOTIF_COPIED,
@@ -30,8 +32,10 @@ namespace I18n {
         TXT_KEY_ERROR_COMPOSE,
         TXT_KEY_ERROR_ENCODE,
         TXT_KEY_ERROR_COPY,
+        TXT_KEY_ERROR_COPY_TEXT,
         TXT_KEY_ERROR_SAVE,
         TXT_KEY_ERROR_STDOUT,
+        TXT_KEY_ERROR_OCR,
 
         TXT_KEY_COUNT, // not a text
     };

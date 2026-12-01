@@ -28,7 +28,8 @@ TEST(I18n, variablesAreReplaced) {
 
         EXPECT_TRUE(engine.localize(TXT_KEY_NOTIF_STILL_SAVED, {{"path", "/a.png"}}).ends_with(": /a.png")) << locale;
 
-        for (const auto& k : {TXT_KEY_ERROR_TARGET, TXT_KEY_ERROR_COMPOSE, TXT_KEY_ERROR_ENCODE, TXT_KEY_ERROR_COPY, TXT_KEY_ERROR_SAVE, TXT_KEY_ERROR_STDOUT}) {
+        for (const auto& k : {TXT_KEY_ERROR_TARGET, TXT_KEY_ERROR_COMPOSE, TXT_KEY_ERROR_ENCODE, TXT_KEY_ERROR_COPY, TXT_KEY_ERROR_COPY_TEXT, TXT_KEY_ERROR_SAVE,
+                              TXT_KEY_ERROR_STDOUT, TXT_KEY_ERROR_OCR}) {
             EXPECT_TRUE(engine.localize(k, {{"error", "{error} one"}}).ends_with(": {error} one")) << locale << ": " << k;
         }
     }

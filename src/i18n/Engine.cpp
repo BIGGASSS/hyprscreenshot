@@ -13,6 +13,8 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Copy and save");
     m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_DONE, "Done");
 
+    m_engine.registerEntry("en_US", TXT_KEY_OCR_NO_TEXT, "No text found");
+
     m_engine.registerEntry("en_US", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Saved & Copied!");
     m_engine.registerEntry("en_US", TXT_KEY_NOTIF_SAVED, "Saved!");
     m_engine.registerEntry("en_US", TXT_KEY_NOTIF_COPIED, "Copied!");
@@ -28,14 +30,18 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.registerEntry("en_US", TXT_KEY_ERROR_COMPOSE, "Couldn't create an image: {error}");
     m_engine.registerEntry("en_US", TXT_KEY_ERROR_ENCODE, "Couldn't encode the image: {error}");
     m_engine.registerEntry("en_US", TXT_KEY_ERROR_COPY, "Couldn't copy the image: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_COPY_TEXT, "Couldn't copy the text: {error}");
     m_engine.registerEntry("en_US", TXT_KEY_ERROR_SAVE, "Couldn't save the image: {error}");
     m_engine.registerEntry("en_US", TXT_KEY_ERROR_STDOUT, "Couldn't write the image to stdout: {error}");
+    m_engine.registerEntry("en_US", TXT_KEY_ERROR_OCR, "Couldn't recognize the text: {error}");
 
     // ja_JP (Japanese)
     m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_COPY, "コピー");
     m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_SAVE, "保存");
     m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "コピーして保存");
     m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_DONE, "完了");
+
+    m_engine.registerEntry("ja_JP", TXT_KEY_OCR_NO_TEXT, "テキストが見つかりません");
 
     m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_SAVED_AND_COPIED, "保存してコピーしました");
     m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_SAVED, "保存しました");
@@ -52,14 +58,18 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_COMPOSE, "画像を作成できませんでした: {error}");
     m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_ENCODE, "画像をエンコードできませんでした: {error}");
     m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_COPY, "画像をコピーできませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_COPY_TEXT, "テキストをコピーできませんでした: {error}");
     m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_SAVE, "画像を保存できませんでした: {error}");
     m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_STDOUT, "画像を標準出力に書き込めませんでした: {error}");
+    m_engine.registerEntry("ja_JP", TXT_KEY_ERROR_OCR, "テキストを認識できませんでした: {error}");
 
     // pl_PL (Polish)
     m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_COPY, "Kopiuj");
     m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_SAVE, "Zapisz");
     m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Kopiuj i zapisz");
     m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_DONE, "Gotowe");
+
+    m_engine.registerEntry("pl_PL", TXT_KEY_OCR_NO_TEXT, "Nie znaleziono tekstu");
 
     m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Zapisano i skopiowano!");
     m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_SAVED, "Zapisano!");
@@ -76,8 +86,10 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_COMPOSE, "Nie udało się utworzyć obrazu: {error}");
     m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_ENCODE, "Nie udało się zakodować obrazu: {error}");
     m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_COPY, "Nie udało się skopiować obrazu: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_COPY_TEXT, "Nie udało się skopiować tekstu: {error}");
     m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_SAVE, "Nie udało się zapisać obrazu: {error}");
     m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_STDOUT, "Nie udało się wypisać obrazu na stdout: {error}");
+    m_engine.registerEntry("pl_PL", TXT_KEY_ERROR_OCR, "Nie udało się rozpoznać tekstu: {error}");
 }
 
 std::string I18n::CEngine::localize(eTextKeys key, const translationVarMap& vars) {
