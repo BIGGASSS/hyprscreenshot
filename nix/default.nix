@@ -2,6 +2,7 @@
   lib,
   stdenv,
   cmake,
+  makeBinaryWrapper,
   pkg-config,
   gtest,
   hyprtoolkit,
@@ -10,6 +11,7 @@
   libpng,
   libxkbcommon,
   pixman,
+  wl-clipboard,
   version ? "git",
 }:
 stdenv.mkDerivation {
@@ -20,6 +22,7 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     cmake
+    makeBinaryWrapper
     pkg-config
   ];
 
@@ -34,6 +37,11 @@ stdenv.mkDerivation {
   ];
 
   strictDeps = true;
+
+  postInstall = ''
+    wrapProgram $out/bin/hyprscreenshot \
+      --suffix PATH : ${lib.makeBinPath [ wl-clipboard ]}
+  '';
 
   meta = {
     homepage = "https://github.com/hyprwm/hyprscreenshot";

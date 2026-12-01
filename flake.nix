@@ -77,7 +77,10 @@
               name = "hyprscreenshot-shell";
               hardeningDisable = [ "fortify" ];
               inputsFrom = [ pkgsFor.${system}.hyprscreenshot ];
-              packages = [ pkgsFor.${system}.clang-tools ];
+              packages = with pkgsFor.${system}; [
+                clang-tools
+                wl-clipboard
+              ];
             };
       });
 
