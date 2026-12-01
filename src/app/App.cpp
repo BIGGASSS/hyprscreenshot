@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <chrono>
 #include <ctime>
-#include <format>
 #include <iterator>
 #include <print>
 
@@ -42,7 +41,7 @@ int CApp::run() {
 
     m_backend = IBackend::createWithData(data);
     if (!m_backend) {
-        fail("Failed creating a backend");
+        fail(I18n::TXT_KEY_ERROR_BACKEND);
         return 1;
     }
 
@@ -59,7 +58,7 @@ int CApp::run() {
 
 void CApp::onCaptured(const std::vector<SCapture>& captures) {
     if (captures.empty()) {
-        fail("Couldn't capture any outputs");
+        fail(I18n::TXT_KEY_ERROR_NO_OUTPUTS);
         return;
     }
 
@@ -82,7 +81,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         if (o->open())
             continue;
 
-        fail("Couldn't open a layer. Does your compositor support layer-shell?");
+        fail(I18n::TXT_KEY_ERROR_LAYER);
         return;
     }
 }
@@ -90,7 +89,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 void CApp::finishTarget(const STarget& target) {
     const auto BOX = target.boxFor(m_backend->getOutputs(), *m_captures);
     if (!BOX) {
-        fail(std::format("Couldn't take the screenshot: {}", BOX.error()));
+        fail(I18n::TXT_KEY_ERROR_TARGET, {{"error", BOX.error()}});
         return;
     }
 
@@ -141,7 +140,7 @@ void CApp::finish(eToolbarAction action) {
 
     auto composed = Output::compose(*m_selection->box(), *m_captures);
     if (!composed) {
-        fail(std::format("Couldn't create an image: {}", composed.error()));
+        fail(I18n::TXT_KEY_ERROR_COMPOSE, {{"error", composed.error()}});
         return;
     }
 
@@ -159,9 +158,9 @@ void CApp::finish(eToolbarAction action) {
 Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double scale) {
     Output::SResult result;
 
-    const auto      ADD_ERROR = [&result](std::string&& error) {
-        g_logger->log(LOG_ERR, "{}", error);
-        result.errors.emplace_back(std::move(error));
+    const auto      ADD_ERROR = [&result](I18n::eTextKeys key, const std::string& error) {
+        g_logger->log(LOG_ERR, "{}", I18n::engine()->fallback(key, {{"error", error}}));
+        result.errors.emplace_back(I18n::engine()->localize(key, {{"error", error}}));
     };
 
     Output::decorate(image, m_options.decorations, scale);
@@ -169,7 +168,7 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
 
     const auto PNG = Output::encodePNG(image);
     if (!PNG) {
-        ADD_ERROR(std::format("Couldn't encode the image: {}", PNG.error()));
+        ADD_ERROR(I18n::TXT_KEY_ERROR_ENCODE, PNG.error());
         return result;
     }
 
@@ -177,7 +176,7 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
         if (const auto COPIED = Output::copyPNG(*PNG); COPIED)
             result.copied = true;
         else
-            ADD_ERROR(std::format("Couldn't copy the image: {}", COPIED.error()));
+            ADD_ERROR(I18n::TXT_KEY_ERROR_COPY, COPIED.error());
     }
 
     if (action == TOOLBAR_ACTION_SAVE || action == TOOLBAR_ACTION_COPY_AND_SAVE) {
@@ -189,14 +188,14 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
             std::println("{}", SAVED->string());
             result.saved = *SAVED;
         } else
-            ADD_ERROR(std::format("Couldn't save the image: {}", SAVED.error()));
+            ADD_ERROR(I18n::TXT_KEY_ERROR_SAVE, SAVED.error());
     }
 
     if (action == TOOLBAR_ACTION_DONE) {
         if (const auto WRITTEN = OS::writeAll(m_options.stdoutFD.get(), *PNG); WRITTEN)
             result.written = true;
         else
-            ADD_ERROR(std::format("Couldn't write the image to stdout: {}", WRITTEN.error()));
+            ADD_ERROR(I18n::TXT_KEY_ERROR_STDOUT, WRITTEN.error());
     }
 
     return result;
@@ -207,9 +206,9 @@ void CApp::cancel() {
     quit(m_options.stdoutFD.isValid() ? 1 : 0);
 }
 
-void CApp::fail(const std::string& error) {
-    g_logger->log(LOG_CRIT, "{}", error);
-    notify({.errors = {error}});
+void CApp::fail(I18n::eTextKeys error, const Hyprutils::I18n::translationVarMap& vars) {
+    g_logger->log(LOG_CRIT, "{}", I18n::engine()->fallback(error, vars));
+    notify({.errors = {I18n::engine()->localize(error, vars)}});
 
     if (m_backend)
         quit(1);

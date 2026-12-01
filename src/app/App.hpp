@@ -3,6 +3,7 @@
 #include "../helpers/Memory.hpp"
 #include "../capture/Capturer.hpp"
 #include "../capture/Target.hpp"
+#include "../i18n/Engine.hpp"
 #include "../output/Decorations.hpp"
 #include "../output/File.hpp"
 #include "../output/Notification.hpp"
@@ -67,7 +68,7 @@ class CApp {
     void                      finish(eToolbarAction action);
     Output::SResult           output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
     void                      cancel();
-    void                      fail(const std::string& error);
+    void                      fail(I18n::eTextKeys error, const Hyprutils::I18n::translationVarMap& vars = {});
     void                      notify(const Output::SResult& result);
     void                      quit(int exitCode);
 
