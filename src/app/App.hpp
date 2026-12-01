@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+#include <hyprutils/os/FileDescriptor.hpp>
+
 namespace Hyprtoolkit {
     class IBackend;
     struct SPixelBuffer;
@@ -36,6 +38,9 @@ struct SAppOptions {
 
     // whether the cursor is captured, too
     bool cursor = false;
+
+    // where to write the image to, instead of copying or saving it
+    Hyprutils::OS::CFileDescriptor stdoutFD;
 };
 
 class CApp {
@@ -53,6 +58,7 @@ class CApp {
     void                      resetSelection();
     void                      finish(eToolbarAction action);
     Output::SResult           output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
+    void                      cancel();
     void                      fail(const std::string& error);
     void                      notify(const Output::SResult& result);
     void                      quit(int exitCode);

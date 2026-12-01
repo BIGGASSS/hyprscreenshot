@@ -30,7 +30,7 @@ static std::string titleFor(const Output::SResult& result) {
     if (result.saved)
         return result.copied ? "Saved & Copied!" : "Saved!";
 
-    return "Copied!";
+    return result.written ? "Done!" : "Copied!";
 }
 
 Output::SNotification Output::notificationFor(const SResult& result) {

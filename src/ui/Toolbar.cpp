@@ -9,6 +9,7 @@ static std::string labelFor(eToolbarAction action) {
         case TOOLBAR_ACTION_COPY: return "Copy";
         case TOOLBAR_ACTION_SAVE: return "Save";
         case TOOLBAR_ACTION_COPY_AND_SAVE: return "Copy and save";
+        case TOOLBAR_ACTION_DONE: return "Done";
     }
 
     return "";

@@ -8,7 +8,10 @@
 #include <ranges>
 #include <system_error>
 
+#include <fcntl.h>
 #include <unistd.h>
+
+using namespace Hyprutils::OS;
 
 bool OS::inPath(std::string_view binary) {
     const auto PATH = std::getenv("PATH");
@@ -26,6 +29,21 @@ bool OS::inPath(std::string_view binary) {
 
 std::unexpected<std::string> OS::lastError(std::string_view what) {
     return std::unexpected(std::string{what} + ": " + std::system_category().message(errno));
+}
+
+std::expected<CFileDescriptor, std::string> OS::claimStdout() {
+    if (isatty(STDOUT_FILENO))
+        return std::unexpected("stdout is a terminal");
+
+    // not for child processes, whoever reads it would wait for them
+    CFileDescriptor fd{fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, STDERR_FILENO + 1)};
+    if (!fd.isValid())
+        return lastError("couldn't duplicate stdout");
+
+    if (dup2(STDERR_FILENO, STDOUT_FILENO) < 0)
+        return lastError("couldn't redirect stdout");
+
+    return fd;
 }
 
 std::expected<void, std::string> OS::writeAll(int fd, std::span<const uint8_t> data) {

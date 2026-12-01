@@ -17,6 +17,8 @@ TEST(Notification, success) {
     EXPECT_EQ(COPIED.title, "Copied!");
     EXPECT_EQ(COPIED.body, "");
     EXPECT_FALSE(COPIED.image);
+
+    EXPECT_EQ(notificationFor({.written = true}).title, "Done!");
 }
 
 TEST(Notification, failure) {

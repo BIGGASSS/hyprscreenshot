@@ -8,7 +8,8 @@
 
 namespace Output {
     struct SResult {
-        bool                                 copied = false;
+        bool                                 copied  = false;
+        bool                                 written = false; // to stdout
         std::optional<std::filesystem::path> saved;
         std::vector<std::string>             errors;
     };

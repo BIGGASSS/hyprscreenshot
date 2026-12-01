@@ -4,6 +4,7 @@
 #include "../annotation/BlurredScreens.hpp"
 #include "../annotation/Tools.hpp"
 #include "../helpers/Logger.hpp"
+#include "../helpers/OS.hpp"
 #include "../output/Annotate.hpp"
 #include "../output/Cairo.hpp"
 #include "../output/Clipboard.hpp"
@@ -25,7 +26,8 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-static const std::vector<eToolbarAction> ACTIONS = {TOOLBAR_ACTION_COPY, TOOLBAR_ACTION_SAVE, TOOLBAR_ACTION_COPY_AND_SAVE};
+static const std::vector<eToolbarAction> ACTIONS        = {TOOLBAR_ACTION_COPY, TOOLBAR_ACTION_SAVE, TOOLBAR_ACTION_COPY_AND_SAVE};
+static const std::vector<eToolbarAction> STDOUT_ACTIONS = {TOOLBAR_ACTION_DONE};
 
 CApp::CApp(SAppOptions&& options) : m_options(std::move(options)) {
     ;
@@ -81,9 +83,10 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::addOverlay(const SCapture& capture) {
-    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, ACTIONS));
+    const auto& AVAILABLE = m_options.stdoutFD.isValid() ? STDOUT_ACTIONS : ACTIONS;
+    const auto  OVERLAY   = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, AVAILABLE));
 
-    OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
+    OVERLAY->m_events.cancelled.listenStatic([this] { cancel(); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });
     OVERLAY->m_events.closed.listenStatic([this, weak = WP<COverlay>{OVERLAY}] {
         // not from its own handler
@@ -102,7 +105,7 @@ void CApp::removeOverlay(WP<COverlay> overlay) {
     resetSelection();
 
     if (m_overlays.empty())
-        quit(0);
+        cancel();
 }
 
 void CApp::resetSelection() {
@@ -173,7 +176,19 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
             ADD_ERROR(std::format("Couldn't save the image: {}", SAVED.error()));
     }
 
+    if (action == TOOLBAR_ACTION_DONE) {
+        if (const auto WRITTEN = OS::writeAll(m_options.stdoutFD.get(), *PNG); WRITTEN)
+            result.written = true;
+        else
+            ADD_ERROR(std::format("Couldn't write the image to stdout: {}", WRITTEN.error()));
+    }
+
     return result;
+}
+
+void CApp::cancel() {
+    // whoever reads it has to know that there is nothing
+    quit(m_options.stdoutFD.isValid() ? 1 : 0);
 }
 
 void CApp::fail(const std::string& error) {

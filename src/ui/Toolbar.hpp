@@ -13,6 +13,7 @@ enum eToolbarAction : uint8_t {
     TOOLBAR_ACTION_COPY = 0,
     TOOLBAR_ACTION_SAVE,
     TOOLBAR_ACTION_COPY_AND_SAVE,
+    TOOLBAR_ACTION_DONE,
 };
 
 class CToolbar {

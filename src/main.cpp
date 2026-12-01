@@ -1,5 +1,6 @@
 #include "app/App.hpp"
 #include "helpers/Logger.hpp"
+#include "helpers/OS.hpp"
 
 #include <hyprutils/cli/ArgumentParser.hpp>
 #include <hyprutils/path/Path.hpp>
@@ -18,11 +19,15 @@ static bool registerOptions(CArgumentParser& parser) {
         parser.registerStringOption("output-dir", "o", "Where to save screenshots ($XDG_SCREENSHOTS_DIR or Pictures/Screenshots by default)") &&
         parser.registerStringOption("filename", "f", "How to name screenshots, e.g. \"%Y-%m-%d_%H-%M-%S\" (default). See strftime(3) for the format") &&
         parser.registerStringOption("decorate", "d", "Decorate the image, e.g. \"round,shadow\" or \"round=12,shadow=12\". Sizes are in logical pixels") &&
-        parser.registerBoolOption("cursor", "c", "Capture the cursor, too") && parser.registerBoolOption("notify", "n", "Send a notification about how it went") &&
-        parser.registerBoolOption("help", "h", "Show the help menu");
+        parser.registerBoolOption("cursor", "c", "Capture the cursor, too") &&
+        parser.registerBoolOption("stdout", "", "Write the image to stdout, instead of copying or saving it") &&
+        parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
 }
 
 static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& parser) {
+    if (parser.getBool("stdout") && (parser.getString("output-dir") || parser.getString("filename")))
+        return std::unexpected("--stdout doesn't save anything, so it can't be used with --output-dir or --filename");
+
     SAppOptions options = {
         .notify = parser.getBool("notify").value_or(false),
         .cursor = parser.getBool("cursor").value_or(false),
@@ -76,11 +81,25 @@ int main(int argc, const char** argv) {
     if (parser.getBool("verbose").value_or(false))
         g_logger->setLogLevel(LOG_TRACE);
 
+    Hyprutils::OS::CFileDescriptor stdoutFD;
+    if (parser.getBool("stdout").value_or(false)) {
+        // before anything is logged, that goes to stdout
+        auto claimed = OS::claimStdout();
+        if (!claimed) {
+            g_logger->log(LOG_ERR, "Can't use --stdout: {}", claimed.error());
+            return 1;
+        }
+
+        stdoutFD = std::move(*claimed);
+    }
+
     auto options = optionsFrom(parser);
     if (!options) {
         g_logger->log(LOG_ERR, "{}", options.error());
         return 1;
     }
+
+    options->stdoutFD = std::move(stdoutFD);
 
     return CApp{std::move(*options)}.run();
 }
