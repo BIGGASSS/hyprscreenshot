@@ -56,3 +56,16 @@ void CSettings::setLanguageEnabled(const std::string& language, bool enabled) {
     m_events.changed.emit();
     m_events.languagesChanged.emit();
 }
+
+bool CSettings::shown() const {
+    return m_shown;
+}
+
+void CSettings::setShown(bool shown) {
+    if (m_shown == shown)
+        return;
+
+    m_shown = shown;
+
+    m_events.changed.emit();
+}

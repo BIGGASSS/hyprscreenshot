@@ -34,6 +34,10 @@ class CSettings {
     const std::vector<std::string>& languages() const;
     void                            setLanguageEnabled(const std::string& language, bool enabled);
 
+    // whether the user is changing them. Only one screen shows them, but all of them can close them
+    bool shown() const;
+    void setShown(bool shown);
+
     struct {
         Hyprutils::Signal::CSignalT<> changed;
 
@@ -47,4 +51,5 @@ class CSettings {
 
     std::array<bool, SETTING_COUNT> m_enabled = {};
     std::vector<std::string>        m_languages;
+    bool                            m_shown = false;
 };

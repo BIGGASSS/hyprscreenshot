@@ -15,6 +15,12 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
 
     m_engine.registerEntry("en_US", TXT_KEY_OCR_NO_TEXT, "No text found");
 
+    m_engine.registerEntry("en_US", TXT_KEY_SETTINGS_ROUNDING, "Rounded corners");
+    m_engine.registerEntry("en_US", TXT_KEY_SETTINGS_SHADOW, "Shadow");
+    m_engine.registerEntry("en_US", TXT_KEY_SETTINGS_NOTIFY, "Notification");
+    m_engine.registerEntry("en_US", TXT_KEY_SETTINGS_OCR, "Text recognition");
+    m_engine.registerEntry("en_US", TXT_KEY_SETTINGS_NO_LANGUAGES, "No languages installed");
+
     m_engine.registerEntry("en_US", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Saved & Copied!");
     m_engine.registerEntry("en_US", TXT_KEY_NOTIF_SAVED, "Saved!");
     m_engine.registerEntry("en_US", TXT_KEY_NOTIF_COPIED, "Copied!");
@@ -43,6 +49,12 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
 
     m_engine.registerEntry("ja_JP", TXT_KEY_OCR_NO_TEXT, "テキストが見つかりません");
 
+    m_engine.registerEntry("ja_JP", TXT_KEY_SETTINGS_ROUNDING, "角を丸くする");
+    m_engine.registerEntry("ja_JP", TXT_KEY_SETTINGS_SHADOW, "影");
+    m_engine.registerEntry("ja_JP", TXT_KEY_SETTINGS_NOTIFY, "通知");
+    m_engine.registerEntry("ja_JP", TXT_KEY_SETTINGS_OCR, "テキスト認識");
+    m_engine.registerEntry("ja_JP", TXT_KEY_SETTINGS_NO_LANGUAGES, "言語がインストールされていません");
+
     m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_SAVED_AND_COPIED, "保存してコピーしました");
     m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_SAVED, "保存しました");
     m_engine.registerEntry("ja_JP", TXT_KEY_NOTIF_COPIED, "コピーしました");
@@ -70,6 +82,12 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.registerEntry("pl_PL", TXT_KEY_TOOLBAR_DONE, "Gotowe");
 
     m_engine.registerEntry("pl_PL", TXT_KEY_OCR_NO_TEXT, "Nie znaleziono tekstu");
+
+    m_engine.registerEntry("pl_PL", TXT_KEY_SETTINGS_ROUNDING, "Zaokrąglone rogi");
+    m_engine.registerEntry("pl_PL", TXT_KEY_SETTINGS_SHADOW, "Cień");
+    m_engine.registerEntry("pl_PL", TXT_KEY_SETTINGS_NOTIFY, "Powiadomienie");
+    m_engine.registerEntry("pl_PL", TXT_KEY_SETTINGS_OCR, "Rozpoznawanie tekstu");
+    m_engine.registerEntry("pl_PL", TXT_KEY_SETTINGS_NO_LANGUAGES, "Brak zainstalowanych języków");
 
     m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Zapisano i skopiowano!");
     m_engine.registerEntry("pl_PL", TXT_KEY_NOTIF_SAVED, "Zapisano!");

@@ -208,6 +208,13 @@ TEST(ToolbarPlacement, inCorner) {
     EXPECT_FALSE(UI::placeInCorner({1500, 800, 100, 100}, {LEFT_SCREEN, RIGHT_SCREEN}, BUTTON_SIZE));
 }
 
+TEST(ToolbarPlacement, above) {
+    EXPECT_EQ(UI::placeAbove({948, 948, 42, 42}, LEFT_SCREEN, {200, 300}), CBox(790, 638, 200, 300));
+
+    // stays on the screen
+    EXPECT_EQ(UI::placeAbove({1010, 210, 42, 42}, RIGHT_SCREEN, {200, 300}), CBox(1000, 200, 200, 300));
+}
+
 TEST(ToolbarPlacement, isNextTo) {
     const std::vector<CBox> TOOLBARS = {{100, 100, 200, 40}, {500, 100, 40, 70}};
 

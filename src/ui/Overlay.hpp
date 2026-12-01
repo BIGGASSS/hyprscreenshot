@@ -34,7 +34,9 @@ class CStyleBar;
 class COCRBox;
 class CSelection;
 class CSelectionView;
+class CSettings;
 class CSettingsButton;
+class CSettingsPopup;
 class CSizeLabel;
 class CTools;
 class CToolsBar;
@@ -44,7 +46,7 @@ class COverlay {
   public:
     // the last action is the one for enter. No text is shown without liveText
     COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures,
-             const SCapture& capture, const std::vector<eToolbarAction>& actions, SP<OCR::CLiveText> liveText);
+             const SCapture& capture, const std::vector<eToolbarAction>& actions, SP<CSettings> settings, SP<OCR::CLiveText> liveText);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
@@ -86,7 +88,11 @@ class COverlay {
     void redrawAnnotations(const Hyprutils::Math::CBox& region);
     void updateBars();
     bool barsVisible() const;
-    void updateSettingsButton(std::vector<Hyprutils::Math::CBox>& occupied);
+    void updateSettings(std::vector<Hyprutils::Math::CBox>& occupied);
+
+    // returns whether they were shown
+    bool closeSettings();
+
     void updateSizeLabel(std::vector<Hyprutils::Math::CBox>& occupied);
     void updateOCRBox(std::vector<Hyprutils::Math::CBox>& occupied);
 
@@ -106,6 +112,7 @@ class COverlay {
     SP<std::vector<SCapture>>       m_captures; // of all screens
     SCapture                        m_capture;
     std::vector<eToolbarAction>     m_actions;
+    SP<CSettings>                   m_settings;
     SP<OCR::CLiveText>              m_liveText;
 
     SP<Hyprtoolkit::IWindow>        m_window;
@@ -117,6 +124,7 @@ class COverlay {
     UP<CStyleBar>                   m_styleBar;
     UP<CSizeLabel>                  m_sizeLabel;
     UP<CSettingsButton>             m_settingsButton;
+    UP<CSettingsPopup>              m_settingsPopup;
     UP<COCRBox>                     m_ocrBox;
 
     CScrollSteps                    m_scrollSteps;
@@ -132,6 +140,8 @@ class COverlay {
         Hyprutils::Signal::CHyprSignalListener outputRemoved;
         Hyprutils::Signal::CHyprSignalListener copyText;
         Hyprutils::Signal::CHyprSignalListener selectionChanged;
+        Hyprutils::Signal::CHyprSignalListener settingsChanged;
+        Hyprutils::Signal::CHyprSignalListener settingsClicked;
         Hyprutils::Signal::CHyprSignalListener textChanged;
         Hyprutils::Signal::CHyprSignalListener toolsChanged;
     } m_listeners;

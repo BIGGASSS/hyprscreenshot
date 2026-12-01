@@ -108,7 +108,7 @@ void CApp::finishTarget(const STarget& target) {
 
 void CApp::addOverlay(const SCapture& capture) {
     const auto& AVAILABLE = m_options.stdoutFD.isValid() ? STDOUT_ACTIONS : ACTIONS;
-    const auto  OVERLAY   = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, AVAILABLE, m_liveText));
+    const auto  OVERLAY   = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, AVAILABLE, m_settings, m_liveText));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { cancel(); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });

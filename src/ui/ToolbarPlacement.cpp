@@ -148,6 +148,10 @@ std::optional<CBox> UI::placeInCorner(const CBox& selection, const std::vector<C
     return clampTo({SCREEN->extent() - size - Vector2D{GAP, GAP}, size}, *SCREEN);
 }
 
+CBox UI::placeAbove(const CBox& box, const CBox& screen, const Vector2D& size) {
+    return clampTo({{box.extent().x - size.x, box.y - GAP - size.y}, size}, screen);
+}
+
 bool UI::isNextTo(const Vector2D& pos, const std::vector<CBox>& toolbars) {
     return std::ranges::any_of(toolbars, [&pos](const auto& t) { return t.copy().expand(MISCLICK_DISTANCE).containsPoint(pos); });
 }

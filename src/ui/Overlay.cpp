@@ -3,6 +3,7 @@
 #include "StyleBar.hpp"
 #include "SelectionView.hpp"
 #include "SettingsButton.hpp"
+#include "SettingsPopup.hpp"
 #include "SizeLabel.hpp"
 #include "ToolsBar.hpp"
 
@@ -10,6 +11,7 @@
 #include "../annotation/Annotations.hpp"
 #include "../annotation/DrawTarget.hpp"
 #include "../annotation/Tools.hpp"
+#include "../app/Settings.hpp"
 #include "../ocr/LiveText.hpp"
 #include "../output/Geometry.hpp"
 #include "../selection/Selection.hpp"
@@ -55,8 +57,9 @@ static std::optional<size_t> toolIndexFor(uint32_t key) {
 }
 
 COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture,
-                   const std::vector<eToolbarAction>& actions, SP<OCR::CLiveText> liveText) :
-    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture), m_actions(actions), m_liveText(liveText) {
+                   const std::vector<eToolbarAction>& actions, SP<CSettings> settings, SP<OCR::CLiveText> liveText) :
+    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture), m_actions(actions), m_settings(settings),
+    m_liveText(liveText) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -103,17 +106,24 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_listeners.action             = m_toolbar->m_events.action.forward(m_events.action);
     m_listeners.annotationsChanged = m_annotations->m_events.changed.listen([this](const CBox& region) { redrawAnnotations(region); });
     m_listeners.selectionChanged   = m_selection->m_events.changed.listen([this] { update(); });
-    m_listeners.toolsChanged       = m_tools->m_events.changed.listen([this] { updateBars(); });
+    m_listeners.settingsClicked    = m_settingsButton->m_events.clicked.listen([this] { m_settings->setShown(!m_settings->shown()); });
+    m_listeners.settingsChanged    = m_settings->m_events.changed.listen([this] { updateBars(); });
+    m_listeners.toolsChanged       = m_tools->m_events.changed.listen([this] {
+        closeSettings();
+        updateBars();
+    });
     m_listeners.layerClosed        = m_window->m_events.layerClosed.listen([this] { m_events.closed.emit(); });
     m_listeners.outputRemoved      = m_capture.output->m_events.removed.listen([this] { m_events.closed.emit(); });
 
-    if (!m_liveText)
-        return;
+    if (m_liveText) {
+        m_ocrBox = makeUnique<COCRBox>(backend, m_window->m_rootElement);
 
-    m_ocrBox = makeUnique<COCRBox>(backend, m_window->m_rootElement);
+        m_listeners.copyText    = m_ocrBox->m_events.copy.forward(m_events.copyText);
+        m_listeners.textChanged = m_liveText->m_events.changed.listen([this] { updateBars(); });
+    }
 
-    m_listeners.copyText    = m_ocrBox->m_events.copy.forward(m_events.copyText);
-    m_listeners.textChanged = m_liveText->m_events.changed.listen([this] { updateBars(); });
+    // the last one, it's above everything else
+    m_settingsPopup = makeUnique<CSettingsPopup>(backend, m_window->m_rootElement, m_settings, !!m_liveText);
 }
 
 COverlay::~COverlay() {
@@ -163,6 +173,9 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
 
     switch (KEY) {
         case XKB_KEY_Escape:
+            if (closeSettings())
+                break;
+
             // not right away, it would be a shame to lose what was drawn
             if (m_tools->selected() != TOOL_POINTER)
                 m_tools->select(TOOL_POINTER);
@@ -221,6 +234,9 @@ void COverlay::onArrow(const Vector2D& direction, bool resize) {
 }
 
 void COverlay::onPress(const Vector2D& pos) {
+    if (closeSettings())
+        return;
+
     if (auto annotation = m_tools->annotate(pos); annotation)
         m_annotations->begin(std::move(annotation), pos);
     else if (!startsNewSelection(pos) || !UI::isNextTo(pos, m_toolbars))
@@ -238,7 +254,7 @@ void COverlay::onRelease() {
 }
 
 void COverlay::onRightPress(const Vector2D& pos) {
-    if (m_annotations->cancel() || m_selection->cancel())
+    if (closeSettings() || m_annotations->cancel() || m_selection->cancel())
         return;
 
     // with another tool, there would be nothing to switch back with
@@ -280,6 +296,10 @@ SP<IOutput> COverlay::output() const {
 
 void COverlay::update() {
     m_selectionView->update(m_selection->box());
+
+    if (!barsVisible())
+        closeSettings();
+
     updateBars();
 }
 
@@ -297,7 +317,7 @@ void COverlay::updateBars() {
     const bool        VISIBLE = barsVisible();
 
     // it doesn't move away from the others
-    updateSettingsButton(occupied);
+    updateSettings(occupied);
 
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
@@ -309,10 +329,31 @@ void COverlay::updateBars() {
     updateOCRBox(occupied);
 }
 
-void COverlay::updateSettingsButton(std::vector<CBox>& occupied) {
-    auto& bar = m_settingsButton->bar();
+void COverlay::updateSettings(std::vector<CBox>& occupied) {
+    auto&      button = m_settingsButton->bar();
+    const auto BOX    = barsVisible() ? UI::placeInCorner(*m_selection->box(), m_selection->screens(), button.size()) : std::nullopt;
 
-    showBar(bar, barsVisible() ? UI::placeInCorner(*m_selection->box(), m_selection->screens(), bar.size()) : std::nullopt, occupied);
+    showBar(button, BOX, occupied);
+
+    m_settingsButton->setSelected(m_settings->shown());
+
+    auto& popup = m_settingsPopup->bar();
+
+    if (!m_settings->shown() || !BOX || !m_capture.box.containsPoint(BOX->pos())) {
+        popup.hide();
+        return;
+    }
+
+    m_settingsPopup->prepare();
+
+    // it doesn't stay for long, so nothing has to make space for it
+    popup.show(UI::placeAbove(*BOX, m_capture.box, popup.size()).pos() - m_capture.box.pos());
+}
+
+bool COverlay::closeSettings() {
+    const bool SHOWN = m_settings->shown();
+    m_settings->setShown(false);
+    return SHOWN;
 }
 
 void COverlay::updateSizeLabel(std::vector<CBox>& occupied) {
