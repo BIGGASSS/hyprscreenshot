@@ -108,16 +108,16 @@ void CApp::finish(eToolbarAction action) {
 
     m_finishing = true;
 
-    auto image = Output::compose(*m_selection->box(), m_captures);
-    if (!image) {
-        g_logger->log(LOG_CRIT, "Couldn't create an image: {}", image.error());
+    auto composed = Output::compose(*m_selection->box(), m_captures);
+    if (!composed) {
+        g_logger->log(LOG_CRIT, "Couldn't create an image: {}", composed.error());
         quit(1);
         return;
     }
 
     // encoding takes a while, and the layers are only gone after a dispatch
     m_backend->addIdle([this] { m_overlays.clear(); });
-    m_backend->addTimer(std::chrono::milliseconds(10), [this, action, image = makeShared<SPixelBuffer>(std::move(*image))] { quit(output(action, *image) ? 0 : 1); });
+    m_backend->addTimer(std::chrono::milliseconds(10), [this, action, image = makeShared<SPixelBuffer>(std::move(composed->image))] { quit(output(action, *image) ? 0 : 1); });
 }
 
 bool CApp::output(eToolbarAction action, const SPixelBuffer& image) {

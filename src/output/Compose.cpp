@@ -4,7 +4,6 @@
 #include <iterator>
 #include <memory>
 
-#include <hyprtoolkit/core/Screencopy.hpp>
 #include <pixman.h>
 
 using namespace Hyprtoolkit;
@@ -46,7 +45,7 @@ static Vector2D scaleOf(const SCapture& capture) {
     return capture.frame->size() / capture.box.size();
 }
 
-std::expected<SPixelBuffer, std::string> Output::compose(const CBox& box, const std::vector<SCapture>& captures) {
+std::expected<Output::SComposition, std::string> Output::compose(const CBox& box, const std::vector<SCapture>& captures) {
     std::vector<SCapture> visible;
     std::ranges::copy_if(captures, std::back_inserter(visible), [&box](const auto& c) { return !c.box.intersection(box).empty(); });
 
@@ -83,5 +82,11 @@ std::expected<SPixelBuffer, std::string> Output::compose(const CBox& box, const 
             return std::unexpected("couldn't draw a capture");
     }
 
-    return canvas;
+    const auto SCALE = scaleOf(REFERENCE);
+
+    return SComposition{
+        .image  = std::move(canvas),
+        .origin = REFERENCE.box.pos() + (CANVAS_BOX.pos() / SCALE),
+        .scale  = SCALE.x,
+    };
 }
