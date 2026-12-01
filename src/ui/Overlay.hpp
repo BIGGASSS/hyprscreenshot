@@ -23,6 +23,7 @@ namespace Hyprtoolkit {
 }
 
 class CAnnotations;
+class CColorBar;
 class CSelection;
 class CSelectionView;
 class CTools;
@@ -79,6 +80,7 @@ class COverlay {
     UP<CSelectionView>              m_selectionView;
     UP<CToolbar>                    m_toolbar;
     UP<CToolsBar>                   m_toolsBar;
+    UP<CColorBar>                   m_colorBar;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener action;

@@ -1,4 +1,5 @@
 #include "Overlay.hpp"
+#include "ColorBar.hpp"
 #include "SelectionView.hpp"
 #include "ToolsBar.hpp"
 
@@ -18,10 +19,9 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
-static const CHyprColor STROKE_COLOR = {0.9F, 0.1F, 0.14F, 1.F};
-constexpr double        STROKE_WIDTH = 4;
+constexpr double     STROKE_WIDTH = 4;
 
-static ePointerShape    shapeFor(eResizeEdge edges) {
+static ePointerShape shapeFor(eResizeEdge edges) {
     switch (edges) {
         case HT_RESIZE_EDGE_TOP:
         case HT_RESIZE_EDGE_BOTTOM: return HT_POINTER_RESIZE_NS;
@@ -74,6 +74,7 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
 
     m_toolsBar = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
+    m_colorBar = makeUnique<CColorBar>(backend, m_window->m_rootElement, m_tools);
 
     initInput();
 
@@ -135,7 +136,7 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
 
 void COverlay::onPress(const Vector2D& pos) {
     if (m_tools->selected() == TOOL_PENCIL)
-        m_annotations->begin(STROKE_COLOR, STROKE_WIDTH, pos);
+        m_annotations->begin(CTools::COLORS[m_tools->selectedColor()], STROKE_WIDTH, pos);
     else
         m_selection->press(pos);
 }
@@ -190,6 +191,11 @@ void COverlay::updateBars() {
     std::vector<CBox> occupied;
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, occupied);
+
+    if (m_tools->selected() == TOOL_PENCIL)
+        placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, occupied);
+    else
+        m_colorBar->bar().hide();
 }
 
 void COverlay::placeBar(CFloatingBar& bar, UI::eToolbarSide side, std::vector<CBox>& occupied) {

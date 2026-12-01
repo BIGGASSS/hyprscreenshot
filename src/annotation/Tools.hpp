@@ -1,7 +1,10 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
+#include <hyprtoolkit/palette/Color.hpp>
 #include <hyprutils/signal/Signal.hpp>
 
 enum eTool : uint8_t {
@@ -15,14 +18,21 @@ class CTools {
     CTools()  = default;
     ~CTools() = default;
 
-    void  select(eTool tool);
+    static const std::array<Hyprtoolkit::CHyprColor, 6> COLORS;
 
-    eTool selected() const;
+    void                                                select(eTool tool);
+
+    // an index into COLORS
+    void   selectColor(size_t color);
+
+    eTool  selected() const;
+    size_t selectedColor() const;
 
     struct {
         Hyprutils::Signal::CSignalT<> changed;
     } m_events;
 
   private:
-    eTool m_tool = TOOL_POINTER;
+    eTool  m_tool  = TOOL_POINTER;
+    size_t m_color = 0;
 };
