@@ -12,6 +12,10 @@ static const Vector2D SIZE         = {200, 40};
 static const Vector2D LABEL_SIZE   = {80, 30};
 static const Vector2D TOOLS_SIZE   = {40, 70};
 
+// how big they really are
+static const Vector2D ALL_TOOLS_SIZE = {42, 330};
+static const Vector2D STYLE_SIZE     = {330, 42};
+
 static void           expectPlaced(const CBox& selection, const Vector2D& pos, UI::eToolbarSide side = UI::TOOLBAR_SIDE_BOTTOM, const Vector2D& size = SIZE,
                                    const std::vector<CBox>& occupied = {}) {
     const auto BOX = UI::placeToolbar(side, selection, {LEFT_SCREEN, RIGHT_SCREEN}, size, occupied);
@@ -84,7 +88,7 @@ TEST(ToolbarPlacement, spanningTopIsOnTheScreenWithTheTopCorner) {
 static void expectNoOverlaps(const CBox& selection) {
     const std::vector<CBox>                                  SCREENS = {LEFT_SCREEN, RIGHT_SCREEN};
     const std::vector<std::pair<UI::eToolbarSide, Vector2D>> BARS    = {
-        {UI::TOOLBAR_SIDE_BOTTOM, SIZE}, {UI::TOOLBAR_SIDE_RIGHT, TOOLS_SIZE}, {UI::TOOLBAR_SIDE_TOP, SIZE}, {UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE}};
+        {UI::TOOLBAR_SIDE_BOTTOM, SIZE}, {UI::TOOLBAR_SIDE_RIGHT, ALL_TOOLS_SIZE}, {UI::TOOLBAR_SIDE_TOP, STYLE_SIZE}, {UI::TOOLBAR_SIDE_TOP_LEFT, LABEL_SIZE}};
 
     std::vector<CBox> placed;
 

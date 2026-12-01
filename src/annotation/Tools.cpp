@@ -1,6 +1,16 @@
 #include "Tools.hpp"
+#include "Annotation.hpp"
+#include "shapes/Arrow.hpp"
+#include "shapes/Cover.hpp"
+#include "shapes/Ellipse.hpp"
+#include "shapes/Freehand.hpp"
+#include "shapes/Line.hpp"
+#include "shapes/Rectangle.hpp"
 
 using namespace Hyprtoolkit;
+using namespace Hyprutils::Math;
+
+constexpr double                STROKE_WIDTH = 4;
 
 const std::array<CHyprColor, 6> CTools::COLORS = {
     CHyprColor{0.9F, 0.1F, 0.14F, 1.F},   // red
@@ -34,4 +44,20 @@ eTool CTools::selected() const {
 
 size_t CTools::selectedColor() const {
     return m_color;
+}
+
+UP<IAnnotation> CTools::annotate(const Vector2D& start) const {
+    const SAnnotationStyle STYLE = {.color = COLORS[m_color], .width = STROKE_WIDTH};
+
+    switch (m_tool) {
+        case TOOL_POINTER: return nullptr;
+        case TOOL_PENCIL: return makeUnique<CFreehand>(STYLE, start);
+        case TOOL_LINE: return makeUnique<CLine>(STYLE, start);
+        case TOOL_ARROW: return makeUnique<CArrow>(STYLE, start);
+        case TOOL_RECTANGLE: return makeUnique<CRectangle>(STYLE, start);
+        case TOOL_ELLIPSE: return makeUnique<CEllipse>(STYLE, start);
+        case TOOL_COVER: return makeUnique<CCover>(STYLE, start);
+    }
+
+    return nullptr;
 }

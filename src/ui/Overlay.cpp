@@ -4,10 +4,10 @@
 #include "SizeLabel.hpp"
 #include "ToolsBar.hpp"
 
+#include "../annotation/Annotation.hpp"
 #include "../annotation/Annotations.hpp"
 #include "../annotation/DrawTarget.hpp"
 #include "../annotation/Tools.hpp"
-#include "../annotation/shapes/Freehand.hpp"
 #include "../output/Geometry.hpp"
 #include "../selection/Selection.hpp"
 
@@ -21,8 +21,6 @@
 
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
-
-constexpr double     STROKE_WIDTH = 4;
 
 static ePointerShape shapeFor(eResizeEdge edges) {
     switch (edges) {
@@ -167,8 +165,8 @@ void COverlay::onArrow(const Vector2D& direction, bool resize) {
 }
 
 void COverlay::onPress(const Vector2D& pos) {
-    if (m_tools->selected() == TOOL_PENCIL)
-        m_annotations->begin(makeUnique<CFreehand>(SAnnotationStyle{.color = CTools::COLORS[m_tools->selectedColor()], .width = STROKE_WIDTH}, pos), pos);
+    if (auto annotation = m_tools->annotate(pos); annotation)
+        m_annotations->begin(std::move(annotation), pos);
     else if (!startsNewSelection(pos) || !UI::isNextTo(pos, m_toolbars))
         m_selection->press(pos);
 }
@@ -204,7 +202,7 @@ void COverlay::onMouseMove(const Vector2D& pos) {
 }
 
 ePointerShape COverlay::shapeAt(const Vector2D& pos) const {
-    if (m_tools->selected() == TOOL_PENCIL)
+    if (m_tools->selected() != TOOL_POINTER)
         return HT_POINTER_CROSSHAIR;
 
     return m_selection->movableAt(pos) ? HT_POINTER_MOVE : shapeFor(m_selection->edgesAt(pos));
@@ -242,7 +240,7 @@ void COverlay::updateBars() {
 
     placeBar(m_toolbar->bar(), UI::TOOLBAR_SIDE_BOTTOM, VISIBLE, occupied);
     placeBar(m_toolsBar->bar(), UI::TOOLBAR_SIDE_RIGHT, VISIBLE, occupied);
-    placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->selected() == TOOL_PENCIL, occupied);
+    placeBar(m_colorBar->bar(), UI::TOOLBAR_SIDE_TOP, VISIBLE && m_tools->selected() != TOOL_POINTER, occupied);
 
     m_toolbars = occupied;
 

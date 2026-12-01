@@ -1,6 +1,7 @@
 #include "ToolsBar.hpp"
 
 #include <array>
+#include <numbers>
 #include <span>
 #include <vector>
 
@@ -34,6 +35,44 @@ static void drawPencil(cairo_t* cairo) {
     fillPolygon(cairo, ERASER);
 }
 
+static void strokeOutline(cairo_t* cairo) {
+    cairo_set_line_width(cairo, 0.1);
+    cairo_set_line_cap(cairo, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_join(cairo, CAIRO_LINE_JOIN_ROUND);
+    cairo_stroke(cairo);
+}
+
+static void drawLine(cairo_t* cairo) {
+    cairo_move_to(cairo, 0.1, 0.9);
+    cairo_line_to(cairo, 0.9, 0.1);
+    strokeOutline(cairo);
+}
+
+static void drawArrow(cairo_t* cairo) {
+    cairo_move_to(cairo, 0.1, 0.9);
+    cairo_line_to(cairo, 0.9, 0.1);
+
+    cairo_move_to(cairo, 0.4, 0.1);
+    cairo_line_to(cairo, 0.9, 0.1);
+    cairo_line_to(cairo, 0.9, 0.6);
+    strokeOutline(cairo);
+}
+
+static void drawRectangle(cairo_t* cairo) {
+    cairo_rectangle(cairo, 0.1, 0.2, 0.8, 0.6);
+    strokeOutline(cairo);
+}
+
+static void drawEllipse(cairo_t* cairo) {
+    cairo_arc(cairo, 0.5, 0.5, 0.4, 0, std::numbers::pi * 2);
+    strokeOutline(cairo);
+}
+
+static void drawCover(cairo_t* cairo) {
+    cairo_rectangle(cairo, 0.05, 0.15, 0.9, 0.7);
+    cairo_fill(cairo);
+}
+
 static CBarButton::DrawFn withTextColor(const SP<IBackend>& backend, void (*draw)(cairo_t*)) {
     return [weak = WP<IBackend>{backend}, draw](cairo_t* cairo) {
         const auto COLOR = weak->getPalette()->m_colors.text;
@@ -49,8 +88,8 @@ struct SToolIcon {
 
 // from top to bottom
 constexpr std::array ICONS = {
-    SToolIcon{TOOL_POINTER, drawPointer},
-    SToolIcon{TOOL_PENCIL, drawPencil},
+    SToolIcon{TOOL_POINTER, drawPointer},     SToolIcon{TOOL_PENCIL, drawPencil},   SToolIcon{TOOL_LINE, drawLine},   SToolIcon{TOOL_ARROW, drawArrow},
+    SToolIcon{TOOL_RECTANGLE, drawRectangle}, SToolIcon{TOOL_ELLIPSE, drawEllipse}, SToolIcon{TOOL_COVER, drawCover},
 };
 
 CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) : m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL) {

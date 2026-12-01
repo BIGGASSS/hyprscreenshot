@@ -1,15 +1,25 @@
 #pragma once
 
+#include "../helpers/Memory.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
 #include <hyprtoolkit/palette/Color.hpp>
+#include <hyprutils/math/Vector2D.hpp>
 #include <hyprutils/signal/Signal.hpp>
+
+class IAnnotation;
 
 enum eTool : uint8_t {
     TOOL_POINTER = 0,
     TOOL_PENCIL,
+    TOOL_LINE,
+    TOOL_ARROW,
+    TOOL_RECTANGLE,
+    TOOL_ELLIPSE,
+    TOOL_COVER,
 };
 
 // what the cursor does right now
@@ -27,6 +37,9 @@ class CTools {
 
     eTool  selected() const;
     size_t selectedColor() const;
+
+    // what the selected tool draws, nullptr if it doesn't
+    UP<IAnnotation> annotate(const Hyprutils::Math::Vector2D& start) const;
 
     struct {
         Hyprutils::Signal::CSignalT<> changed;
