@@ -10,6 +10,8 @@ A simple screenshot utility for Wayland compositors written in hyprtoolkit
 - Copy / Save / Copy + Save
 - Decorating the result (shadow / rounding)
 - Notifying of the result
+- Capturing a region, a monitor or everything without interaction
+- Writing the image to stdout
 
 See `--help` for more, or the wiki.
 
