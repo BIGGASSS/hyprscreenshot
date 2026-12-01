@@ -130,6 +130,10 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
             if (m_selection->box() && !m_selection->dragging())
                 m_events.action.emit(TOOLBAR_ACTION_COPY_AND_SAVE);
             break;
+        case XKB_KEY_z:
+            if (event.modMask & Input::HT_MODIFIER_CTRL)
+                m_annotations->undo();
+            break;
         default: break;
     }
 }
