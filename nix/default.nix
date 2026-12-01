@@ -13,9 +13,15 @@
   libpng,
   libxkbcommon,
   pixman,
+  tesseract5,
   wl-clipboard,
+  # for OCR, e.g. [ "jpn" ]. There is always english
+  ocrLanguages ? [ ],
   version ? "git",
 }:
+let
+  tesseract = tesseract5.override { enableLanguages = lib.unique ([ "eng" ] ++ ocrLanguages); };
+in
 stdenv.mkDerivation {
   pname = "hyprscreenshot";
   inherit version;
@@ -50,6 +56,13 @@ stdenv.mkDerivation {
         ]
       }
   '';
+
+  # it's loaded while running, so the fixup would remove it
+  postFixup = ''
+    patchelf --add-rpath ${lib.makeLibraryPath [ tesseract ]} $out/bin/.hyprscreenshot-wrapped
+  '';
+
+  passthru = { inherit tesseract; };
 
   meta = {
     homepage = "https://github.com/hyprwm/hyprscreenshot";

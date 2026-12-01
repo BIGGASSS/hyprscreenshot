@@ -81,7 +81,15 @@
                 clang-tools
                 libnotify
                 wl-clipboard
+                hyprscreenshot.tesseract
               ];
+
+              # it's loaded while running
+              shellHook = ''
+                export LD_LIBRARY_PATH="${
+                  lib.makeLibraryPath [ pkgsFor.${system}.hyprscreenshot.tesseract ]
+                }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              '';
             };
       });
 
