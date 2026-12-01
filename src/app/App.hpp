@@ -4,6 +4,7 @@
 #include "../capture/Capturer.hpp"
 #include "../capture/Target.hpp"
 #include "../i18n/Engine.hpp"
+#include "../ocr/Engine.hpp"
 #include "../output/Decorations.hpp"
 #include "../output/File.hpp"
 #include "../output/Notification.hpp"
@@ -51,6 +52,9 @@ struct SAppOptions {
     // only for targets
     eToolbarAction action = TOOLBAR_ACTION_COPY_AND_SAVE;
 
+    // no text is recognized if not set
+    UP<OCR::IEngine> ocrEngine;
+
     // where to write the image to, instead of copying or saving it
     Hyprutils::OS::CFileDescriptor stdoutFD;
 };
@@ -70,6 +74,8 @@ class CApp {
     void                      removeOverlay(WP<COverlay> overlay);
     void                      resetSelection();
     void                      finish(eToolbarAction action);
+    void                      copyText();
+    void                      finishText(const OCR::CResult& text);
     Output::SResult           output(eToolbarAction action, Hyprtoolkit::SPixelBuffer& image, double scale);
     void                      cancel();
     void                      fail(I18n::eTextKeys error, const Hyprutils::I18n::translationVarMap& vars = {});

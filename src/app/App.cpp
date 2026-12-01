@@ -74,6 +74,9 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
         return;
     }
 
+    if (m_options.ocrEngine)
+        m_liveText = makeShared<OCR::CLiveText>(m_backend, std::move(m_options.ocrEngine), m_selection, m_annotations, m_captures);
+
     for (const auto& c : *m_captures) {
         addOverlay(c);
     }
@@ -104,6 +107,7 @@ void CApp::addOverlay(const SCapture& capture) {
 
     OVERLAY->m_events.cancelled.listenStatic([this] { cancel(); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });
+    OVERLAY->m_events.copyText.listenStatic([this] { copyText(); });
     OVERLAY->m_events.closed.listenStatic([this, weak = WP<COverlay>{OVERLAY}] {
         // not from its own handler
         m_backend->addIdle([this, weak] { removeOverlay(weak); });
@@ -200,6 +204,25 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
     }
 
     return result;
+}
+
+void CApp::copyText() {
+    m_liveText->whenCurrent([this](const OCR::CResult& text) { finishText(text); });
+}
+
+void CApp::finishText(const OCR::CResult& text) {
+    if (m_finishing || !text || text->empty())
+        return;
+
+    m_finishing = true;
+
+    if (const auto COPIED = Output::copyText(*text); !COPIED) {
+        fail(I18n::TXT_KEY_ERROR_COPY_TEXT, {{"error", COPIED.error()}});
+        return;
+    }
+
+    notify({.copied = true});
+    quit(0);
 }
 
 void CApp::cancel() {

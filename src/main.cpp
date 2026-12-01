@@ -1,6 +1,7 @@
 #include "app/App.hpp"
 #include "helpers/Logger.hpp"
 #include "helpers/OS.hpp"
+#include "ocr/Engine.hpp"
 
 #include <hyprutils/cli/ArgumentParser.hpp>
 #include <hyprutils/path/Path.hpp>
@@ -26,6 +27,7 @@ static bool registerOptions(CArgumentParser& parser) {
         parser.registerStringOption("monitor", "m", "Capture a monitor without selecting it, e.g. DP-1") &&
         parser.registerBoolOption("all", "a", "Capture all monitors without selecting them") &&
         parser.registerStringOption("action", "", "What to do with a region, a monitor or all of them: copy, save or copy,save (default)") &&
+        parser.registerStringOption("ocr", "", "Show the text in the selection, in these languages of tesseract, e.g. \"eng\" or \"eng+jpn\"") &&
         parser.registerBoolOption("stdout", "", "Write the image to stdout, instead of copying or saving it") &&
         parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
 }
@@ -66,6 +68,27 @@ static std::expected<eToolbarAction, std::string> parseAction(std::string_view s
         return TOOLBAR_ACTION_COPY_AND_SAVE;
 
     return std::unexpected(std::format("unknown action \"{}\"", str));
+}
+
+static std::expected<UP<OCR::IEngine>, std::string> ocrEngineFrom(CArgumentParser& parser, const SAppOptions& options) {
+    const auto LANGUAGES = parser.getString("ocr");
+    if (!LANGUAGES)
+        return nullptr;
+
+    if (options.target)
+        return std::unexpected("--ocr can't be used with --region, --monitor or --all");
+
+    if (parser.getBool("stdout"))
+        return std::unexpected("--ocr can't be used with --stdout");
+
+    if (LANGUAGES->empty())
+        return std::unexpected("--ocr needs at least one language");
+
+    auto engine = OCR::makeEngine(std::string{*LANGUAGES});
+    if (!engine)
+        return std::unexpected(std::format("Can't use --ocr: {}", engine.error()));
+
+    return engine;
 }
 
 static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& parser) {
@@ -118,6 +141,12 @@ static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& pars
 
         options.filename = *FILENAME;
     }
+
+    auto ocrEngine = ocrEngineFrom(parser, options);
+    if (!ocrEngine)
+        return std::unexpected(ocrEngine.error());
+
+    options.ocrEngine = std::move(*ocrEngine);
 
     return options;
 }
