@@ -95,7 +95,7 @@ void CApp::finishTarget(const STarget& target) {
     }
 
     m_selection->select(*BOX);
-    finish(m_options.stdoutFD.isValid() ? TOOLBAR_ACTION_DONE : TOOLBAR_ACTION_COPY_AND_SAVE);
+    finish(m_options.stdoutFD.isValid() ? TOOLBAR_ACTION_DONE : m_options.action);
 }
 
 void CApp::addOverlay(const SCapture& capture) {

@@ -43,6 +43,9 @@ struct SAppOptions {
     // the user selects it if not set
     std::optional<STarget> target;
 
+    // only for targets
+    eToolbarAction action = TOOLBAR_ACTION_COPY_AND_SAVE;
+
     // where to write the image to, instead of copying or saving it
     Hyprutils::OS::CFileDescriptor stdoutFD;
 };

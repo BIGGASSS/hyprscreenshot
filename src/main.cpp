@@ -11,6 +11,7 @@
 #include <optional>
 #include <print>
 #include <string>
+#include <string_view>
 #include <utility>
 
 using namespace Hyprutils::CLI;
@@ -24,6 +25,7 @@ static bool registerOptions(CArgumentParser& parser) {
         parser.registerStringOption("region", "r", "Capture a region without selecting it, e.g. \"10,20 300x400\". In logical pixels, same as slurp") &&
         parser.registerStringOption("monitor", "m", "Capture a monitor without selecting it, e.g. DP-1") &&
         parser.registerBoolOption("all", "a", "Capture all monitors without selecting them") &&
+        parser.registerStringOption("action", "", "What to do with a region, a monitor or all of them: copy, save or copy,save (default)") &&
         parser.registerBoolOption("stdout", "", "Write the image to stdout, instead of copying or saving it") &&
         parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
 }
@@ -53,6 +55,19 @@ static std::expected<std::optional<STarget>, std::string> targetFrom(CArgumentPa
     return STarget{.region = *BOX};
 }
 
+static std::expected<eToolbarAction, std::string> parseAction(std::string_view str) {
+    if (str == "copy")
+        return TOOLBAR_ACTION_COPY;
+
+    if (str == "save")
+        return TOOLBAR_ACTION_SAVE;
+
+    if (str == "copy,save" || str == "save,copy")
+        return TOOLBAR_ACTION_COPY_AND_SAVE;
+
+    return std::unexpected(std::format("unknown action \"{}\"", str));
+}
+
 static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& parser) {
     if (parser.getBool("stdout") && (parser.getString("output-dir") || parser.getString("filename")))
         return std::unexpected("--stdout doesn't save anything, so it can't be used with --output-dir or --filename");
@@ -67,6 +82,20 @@ static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& pars
         return std::unexpected(TARGET.error());
 
     options.target = *TARGET;
+
+    if (const auto ACTION = parser.getString("action")) {
+        if (!options.target)
+            return std::unexpected("--action needs one of --region, --monitor and --all");
+
+        if (parser.getBool("stdout"))
+            return std::unexpected("--action can't be used with --stdout");
+
+        const auto PARSED = parseAction(*ACTION);
+        if (!PARSED)
+            return std::unexpected(std::format("Failed parsing --action: {}", PARSED.error()));
+
+        options.action = *PARSED;
+    }
 
     const auto DECORATIONS = Output::parseDecorations(parser.getString("decorate").value_or(""));
     if (!DECORATIONS)
