@@ -18,7 +18,7 @@ class CAnnotations {
     ~CAnnotations();
 
     void begin(UP<IAnnotation>&& annotation, const Hyprutils::Math::Vector2D& pos);
-    void move(const Hyprutils::Math::Vector2D& pos);
+    void move(const Hyprutils::Math::Vector2D& pos, bool constrained = false);
 
     // drops it if it's empty
     void end();

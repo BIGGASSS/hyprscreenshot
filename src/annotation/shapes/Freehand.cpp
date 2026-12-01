@@ -10,7 +10,7 @@ CFreehand::CFreehand(const SAnnotationStyle& style, const Vector2D& start) : m_s
     ;
 }
 
-CBox CFreehand::moveTo(const Vector2D& pos) {
+CBox CFreehand::moveTo(const Vector2D& pos, bool constrained) {
     m_points.emplace_back(pos);
 
     // the last segment, and the one before because they're joined

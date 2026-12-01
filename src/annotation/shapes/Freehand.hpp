@@ -11,7 +11,7 @@ class CFreehand : public IAnnotation {
     CFreehand(const SAnnotationStyle& style, const Hyprutils::Math::Vector2D& start);
     virtual ~CFreehand() = default;
 
-    virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos);
+    virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos, bool constrained);
     virtual Hyprutils::Math::CBox bounds() const;
     virtual bool                  empty() const;
     virtual void                  draw(const SDrawTarget& target) const;

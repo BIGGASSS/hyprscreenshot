@@ -18,13 +18,13 @@ void CAnnotations::begin(UP<IAnnotation>&& annotation, const Vector2D& pos) {
     m_events.changed.emit(ITEM->bounds());
 }
 
-void CAnnotations::move(const Vector2D& pos) {
+void CAnnotations::move(const Vector2D& pos, bool constrained) {
     if (!m_drawing || m_pos.distance(pos) < MIN_DISTANCE)
         return;
 
     m_pos = pos;
 
-    m_events.changed.emit(m_items.back()->moveTo(pos));
+    m_events.changed.emit(m_items.back()->moveTo(pos, constrained));
 }
 
 void CAnnotations::end() {

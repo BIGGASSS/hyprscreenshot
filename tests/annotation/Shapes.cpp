@@ -38,7 +38,7 @@ class CShapesTest : public testing::Test {
     template <typename T>
     static T drag(const SAnnotationStyle& style, const Vector2D& start, const Vector2D& end) {
         T result{style, start};
-        result.moveTo(end);
+        result.moveTo(end, false);
         return result;
     }
 
@@ -83,8 +83,8 @@ TEST_F(CShapesTest, line) {
 TEST_F(CShapesTest, movingChangesWhatIsNotCoveredAnymore) {
     CLine line{RED, {50, 50}};
 
-    EXPECT_EQ(line.moveTo({80, 60}), CBox(48, 48, 34, 14));
-    EXPECT_EQ(line.moveTo({40, 30}), CBox(38, 28, 44, 34));
+    EXPECT_EQ(line.moveTo({80, 60}, false), CBox(48, 48, 34, 14));
+    EXPECT_EQ(line.moveTo({40, 30}, false), CBox(38, 28, 44, 34));
     EXPECT_EQ(line.bounds(), CBox(38, 28, 14, 24));
 }
 
@@ -167,10 +167,41 @@ TEST_F(CShapesTest, cover) {
 
 TEST_F(CShapesTest, transparentFreehandDoesNotAddUp) {
     CFreehand freehand{{.color = {1.F, 0.F, 0.F, 0.4F}, .width = 20}, {20, 50}};
-    freehand.moveTo({80, 50});
-    freehand.moveTo({20, 50});
-    freehand.moveTo({80, 50});
+    freehand.moveTo({80, 50}, false);
+    freehand.moveTo({20, 50}, false);
+    freehand.moveTo({80, 50}, false);
     draw(freehand);
 
     EXPECT_NEAR(pixelAt(50, 50)[3], 102, 1);
+}
+
+TEST_F(CShapesTest, constrainedRectanglesAreSquares) {
+    CCover cover{RED, {50, 50}};
+
+    cover.moveTo({80, 60}, true);
+    EXPECT_EQ(cover.bounds(), CBox(50, 50, 30, 30));
+
+    cover.moveTo({40, 30}, true);
+    EXPECT_EQ(cover.bounds(), CBox(30, 30, 20, 20));
+
+    // not anymore
+    cover.moveTo({40, 30}, false);
+    EXPECT_EQ(cover.bounds(), CBox(40, 30, 10, 20));
+}
+
+TEST_F(CShapesTest, constrainedLinesAreStraight) {
+    const auto END_OF = [](const Vector2D& pos) {
+        CLine line{RED, {0, 0}};
+        line.moveTo(pos, true);
+        return line.bounds().extent() - Vector2D{RED.width, RED.width} / 2;
+    };
+
+    const auto EXPECT_END = [&](const Vector2D& pos, const Vector2D& end) {
+        EXPECT_NEAR(END_OF(pos).x, end.x, 0.001);
+        EXPECT_NEAR(END_OF(pos).y, end.y, 0.001);
+    };
+
+    EXPECT_END({50, 10}, {50, 0});
+    EXPECT_END({10, 50}, {0, 50});
+    EXPECT_END({50, 40}, {45, 45});
 }

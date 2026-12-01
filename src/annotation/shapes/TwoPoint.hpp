@@ -7,7 +7,7 @@ class ITwoPointAnnotation : public IAnnotation {
   public:
     virtual ~ITwoPointAnnotation() = default;
 
-    virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos);
+    virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos, bool constrained);
     virtual Hyprutils::Math::CBox bounds() const;
     virtual bool                  empty() const;
 
@@ -17,6 +17,9 @@ class ITwoPointAnnotation : public IAnnotation {
     // between the points
     Hyprutils::Math::CBox box() const;
     double                length() const;
+
+    // the closest end that's allowed. Makes it a square by default
+    virtual Hyprutils::Math::Vector2D constrain(const Hyprutils::Math::Vector2D& pos) const;
 
     // how far it's drawn around the box
     virtual double            overhang() const;

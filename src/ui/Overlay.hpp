@@ -75,6 +75,7 @@ class COverlay {
     // to the layout of all outputs
     Hyprutils::Math::Vector2D       toGlobal(const Hyprutils::Math::Vector2D& local) const;
 
+    WP<Hyprtoolkit::IBackend>       m_backend;
     SP<CSelection>                  m_selection;
     SP<CAnnotations>                m_annotations;
     SP<CTools>                      m_tools;

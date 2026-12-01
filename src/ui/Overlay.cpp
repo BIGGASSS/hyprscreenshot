@@ -11,6 +11,7 @@
 #include "../output/Geometry.hpp"
 #include "../selection/Selection.hpp"
 
+#include <hyprtoolkit/core/Backend.hpp>
 #include <hyprtoolkit/core/Output.hpp>
 #include <hyprtoolkit/core/Screencopy.hpp>
 #include <hyprtoolkit/element/Canvas.hpp>
@@ -37,7 +38,7 @@ static ePointerShape shapeFor(eResizeEdge edges) {
 }
 
 COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture) :
-    m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture) {
+    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -194,7 +195,7 @@ void COverlay::onRightPress(const Vector2D& pos) {
 }
 
 void COverlay::onMouseMove(const Vector2D& pos) {
-    m_annotations->move(pos);
+    m_annotations->move(pos, m_backend->currentModifiers() & Input::HT_MODIFIER_SHIFT);
     m_selection->move(pos);
 
     if (!m_selection->dragging())

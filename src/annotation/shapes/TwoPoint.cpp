@@ -12,9 +12,9 @@ ITwoPointAnnotation::ITwoPointAnnotation(const SAnnotationStyle& style, const Ve
     ;
 }
 
-CBox ITwoPointAnnotation::moveTo(const Vector2D& pos) {
+CBox ITwoPointAnnotation::moveTo(const Vector2D& pos, bool constrained) {
     const auto BEFORE = bounds();
-    m_end             = pos;
+    m_end             = constrained ? constrain(pos) : pos;
     const auto AFTER  = bounds();
 
     // what's not covered anymore, too
@@ -37,6 +37,13 @@ CBox ITwoPointAnnotation::box() const {
 
 double ITwoPointAnnotation::length() const {
     return m_start.distance(m_end);
+}
+
+Vector2D ITwoPointAnnotation::constrain(const Vector2D& pos) const {
+    const auto   DELTA = pos - m_start;
+    const double SIDE  = std::max(std::abs(DELTA.x), std::abs(DELTA.y));
+
+    return m_start + Vector2D{std::copysign(SIDE, DELTA.x), std::copysign(SIDE, DELTA.y)};
 }
 
 double ITwoPointAnnotation::overhang() const {

@@ -16,8 +16,9 @@ class IAnnotation {
   public:
     virtual ~IAnnotation() = default;
 
-    // where the cursor drags it to. Returns what has to be drawn again
-    virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos) = 0;
+    // where the cursor drags it to. Constrained ones only have straight lines, or sides of the same length.
+    // Returns what has to be drawn again
+    virtual Hyprutils::Math::CBox moveTo(const Hyprutils::Math::Vector2D& pos, bool constrained) = 0;
 
     // everything it draws onto
     virtual Hyprutils::Math::CBox bounds() const = 0;

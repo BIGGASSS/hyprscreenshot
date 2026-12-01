@@ -81,7 +81,7 @@ static void drawOnto(SPixelBuffer& buffer, const SP<CBlurredScreens>& screens, c
     cairo_clip(CAIRO.get());
 
     CBlur blur{screens, box.pos()};
-    blur.moveTo(box.extent());
+    blur.moveTo(box.extent(), false);
     blur.draw({.cairo = CAIRO.get(), .region = clip, .channels = channels});
 }
 
