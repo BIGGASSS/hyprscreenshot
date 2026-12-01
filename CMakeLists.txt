@@ -27,6 +27,7 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
     hyprtoolkit
     pixman-1
     libdrm
+    xkbcommon
     hyprutils>=0.14.2
   )
 

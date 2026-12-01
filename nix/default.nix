@@ -6,6 +6,7 @@
   hyprtoolkit,
   hyprutils,
   libdrm,
+  libxkbcommon,
   pixman,
   version ? "git",
 }:
@@ -24,6 +25,7 @@ stdenv.mkDerivation {
     hyprtoolkit
     hyprutils
     libdrm
+    libxkbcommon
     pixman
   ];
 
