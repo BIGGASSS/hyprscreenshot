@@ -154,14 +154,14 @@ Output::SResult CApp::output(eToolbarAction action, SPixelBuffer& image, double 
         return result;
     }
 
-    if (action != TOOLBAR_ACTION_SAVE) {
+    if (action == TOOLBAR_ACTION_COPY || action == TOOLBAR_ACTION_COPY_AND_SAVE) {
         if (const auto COPIED = Output::copyPNG(*PNG); COPIED)
             result.copied = true;
         else
             ADD_ERROR(std::format("Couldn't copy the image: {}", COPIED.error()));
     }
 
-    if (action != TOOLBAR_ACTION_COPY) {
+    if (action == TOOLBAR_ACTION_SAVE || action == TOOLBAR_ACTION_COPY_AND_SAVE) {
         const auto DIRECTORY = m_options.outputDir ? *m_options.outputDir : Output::defaultDirectory();
         const auto NAME      = Output::expandName(m_options.filename, std::time(nullptr));
         const auto SAVED     = DIRECTORY.and_then([&](const auto& dir) { return NAME.and_then([&](const auto& name) { return Output::save(*PNG, dir, name); }); });
