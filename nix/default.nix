@@ -4,6 +4,7 @@
   cmake,
   makeBinaryWrapper,
   pkg-config,
+  cairo,
   gtest,
   hyprtoolkit,
   hyprutils,
@@ -27,6 +28,7 @@ stdenv.mkDerivation {
   ];
 
   buildInputs = [
+    cairo
     gtest
     hyprtoolkit
     hyprutils
