@@ -30,7 +30,7 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
     cairo
     xkbcommon
     libpng
-    hyprutils>=0.14.2
+    hyprutils>=0.14.3
   )
 
   set(CMAKE_CXX_STANDARD 23)
