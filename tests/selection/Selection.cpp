@@ -16,9 +16,9 @@ class CSelectionTest : public testing::Test {
         m_selection.setScreens({LEFT_SCREEN, RIGHT_SCREEN});
     }
 
-    void drag(const Vector2D& from, const Vector2D& to) {
+    void drag(const Vector2D& from, const Vector2D& to, bool constrained = false) {
         m_selection.press(from);
-        m_selection.move(to);
+        m_selection.move(to, constrained);
         m_selection.release();
     }
 
@@ -285,6 +285,36 @@ TEST_F(CSelectionTest, carryingIsIgnoredWithoutResizing) {
     m_selection.setCarried(false);
     m_selection.move({300, 350});
     expectBox({200, 200, 200, 300});
+}
+
+TEST_F(CSelectionTest, constrainedIsASquare) {
+    drag({100, 200}, {300, 250}, true);
+    expectBox({100, 200, 200, 200});
+
+    drag({900, 900}, {850, 600}, true);
+    expectBox({600, 600, 300, 300});
+
+    // corners
+    drag({600, 600}, {500, 700}, true);
+    expectBox({500, 500, 400, 400});
+}
+
+TEST_F(CSelectionTest, constrainedStaysInTheLayout) {
+    drag({3000, 1000}, {3150, 1700}, true);
+    expectBox({3000, 1000, 200, 200});
+
+    drag({100, 300}, {50, -9000}, true);
+    expectBox({0, 200, 100, 100});
+}
+
+TEST_F(CSelectionTest, edgesAreNotConstrained) {
+    drag({100, 200}, {300, 500});
+
+    drag({300, 350}, {400, 350}, true);
+    expectBox({100, 200, 300, 300});
+
+    drag({200, 500}, {200, 700}, true);
+    expectBox({100, 200, 300, 500});
 }
 
 TEST_F(CSelectionTest, cancelPutsBackThePreviousOne) {

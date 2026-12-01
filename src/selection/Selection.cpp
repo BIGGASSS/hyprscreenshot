@@ -95,7 +95,7 @@ void CSelection::press(const Vector2D& pos) {
     m_drag = {.mode = DRAG_PENDING, .start = pos, .anchor = pos, .previous = m_box};
 }
 
-void CSelection::move(const Vector2D& pos) {
+void CSelection::move(const Vector2D& pos, bool constrained) {
     m_cursor = pos;
 
     if (m_drag.mode == DRAG_PENDING && m_drag.start.distance(pos) >= DRAG_THRESHOLD)
@@ -107,7 +107,7 @@ void CSelection::move(const Vector2D& pos) {
     if (m_drag.mode == DRAG_MOVE)
         moveTo(pos);
     else
-        resizeTo(pos);
+        resizeTo(pos, constrained);
 
     m_events.changed.emit();
 }
@@ -220,17 +220,34 @@ static void resizeAxis(double& pos, double& size, double anchor, double to, doub
     pos  = std::min({anchor, to, max - size});
 }
 
-void CSelection::resizeTo(const Vector2D& pos) {
+void CSelection::resizeTo(const Vector2D& pos, bool constrained) {
     const auto MAX = m_bounds.extent();
     CBox       box = m_box.value_or({});
+    auto       to  = pos + m_drag.offset;
+
+    // an edge has no other side to be as long as
+    if (constrained && m_drag.horizontal && m_drag.vertical)
+        to = constrain(to);
 
     if (m_drag.horizontal)
-        resizeAxis(box.x, box.w, m_drag.anchor.x, pos.x + m_drag.offset.x, m_bounds.x, MAX.x);
+        resizeAxis(box.x, box.w, m_drag.anchor.x, to.x, m_bounds.x, MAX.x);
 
     if (m_drag.vertical)
-        resizeAxis(box.y, box.h, m_drag.anchor.y, pos.y + m_drag.offset.y, m_bounds.y, MAX.y);
+        resizeAxis(box.y, box.h, m_drag.anchor.y, to.y, m_bounds.y, MAX.y);
 
     m_box = box;
+}
+
+// a corner that makes it a square, which has to fit
+Vector2D CSelection::constrain(const Vector2D& corner) const {
+    const auto   DELTA = corner - m_drag.anchor;
+    const auto   MAX   = m_bounds.extent();
+
+    const double SPACE_X = DELTA.x < 0 ? m_drag.anchor.x - m_bounds.x : MAX.x - m_drag.anchor.x;
+    const double SPACE_Y = DELTA.y < 0 ? m_drag.anchor.y - m_bounds.y : MAX.y - m_drag.anchor.y;
+    const double SIDE    = std::min({std::max(std::abs(DELTA.x), std::abs(DELTA.y)), SPACE_X, SPACE_Y});
+
+    return m_drag.anchor + Vector2D{std::copysign(SIDE, DELTA.x), std::copysign(SIDE, DELTA.y)};
 }
 
 void CSelection::moveTo(const Vector2D& pos) {

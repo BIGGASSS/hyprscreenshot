@@ -32,7 +32,9 @@ class CSelection {
     bool movableAt(const Hyprutils::Math::Vector2D& pos) const;
 
     void press(const Hyprutils::Math::Vector2D& pos);
-    void move(const Hyprutils::Math::Vector2D& pos);
+
+    // constrained boxes are squares, unless an edge is dragged
+    void move(const Hyprutils::Math::Vector2D& pos, bool constrained = false);
     void release();
 
     // moves the box instead of resizing it, until it's not carried anymore. Ignored if it's not being resized
@@ -65,7 +67,8 @@ class CSelection {
     void                                 startResize(const Hyprutils::Math::Vector2D& pos, Hyprtoolkit::eResizeEdge edges);
     void                                 moveTo(const Hyprutils::Math::Vector2D& pos);
     bool                                 wholeScreen() const;
-    void                                 resizeTo(const Hyprutils::Math::Vector2D& pos);
+    void                                 resizeTo(const Hyprutils::Math::Vector2D& pos, bool constrained);
+    Hyprutils::Math::Vector2D            constrain(const Hyprutils::Math::Vector2D& corner) const;
     void                                 selectScreenAt(const Hyprutils::Math::Vector2D& pos);
 
     std::vector<Hyprutils::Math::CBox>   m_screens;
