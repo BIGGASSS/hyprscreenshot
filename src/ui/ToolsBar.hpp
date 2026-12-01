@@ -6,6 +6,8 @@
 #include "../annotation/Tools.hpp"
 #include "../helpers/Memory.hpp"
 
+#include <vector>
+
 #include <hyprutils/signal/Listener.hpp>
 
 class CToolsBar {
@@ -20,8 +22,13 @@ class CToolsBar {
 
     SP<CTools>   m_tools;
     CFloatingBar m_bar;
-    CBarButton   m_pointer;
-    CBarButton   m_pencil;
+
+    struct SToolButton {
+        eTool          tool = TOOL_POINTER;
+        UP<CBarButton> button;
+    };
+
+    std::vector<SToolButton> m_buttons;
 
     struct {
         Hyprutils::Signal::CHyprSignalListener changed;

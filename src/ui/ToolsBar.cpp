@@ -1,5 +1,6 @@
 #include "ToolsBar.hpp"
 
+#include <array>
 #include <span>
 #include <vector>
 
@@ -41,12 +42,24 @@ static CBarButton::DrawFn withTextColor(const SP<IBackend>& backend, void (*draw
     };
 }
 
-CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) :
-    m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL), m_pointer(backend, withTextColor(backend, drawPointer), [this] { m_tools->select(TOOL_POINTER); }),
-    m_pencil(backend, withTextColor(backend, drawPencil), [this] { m_tools->select(TOOL_PENCIL); }) {
+struct SToolIcon {
+    eTool tool             = TOOL_POINTER;
+    void (*draw)(cairo_t*) = nullptr;
+};
 
-    m_bar.add(m_pointer.element());
-    m_bar.add(m_pencil.element());
+// from top to bottom
+constexpr std::array ICONS = {
+    SToolIcon{TOOL_POINTER, drawPointer},
+    SToolIcon{TOOL_PENCIL, drawPencil},
+};
+
+CToolsBar::CToolsBar(SP<IBackend> backend, SP<IElement> parent, SP<CTools> tools) : m_tools(tools), m_bar(backend, parent, CFloatingBar::DIRECTION_VERTICAL) {
+    for (const auto& [tool, draw] : ICONS) {
+        auto button = makeUnique<CBarButton>(backend, withTextColor(backend, draw), [this, tool] { m_tools->select(tool); });
+
+        m_bar.add(button->element());
+        m_buttons.emplace_back(SToolButton{.tool = tool, .button = std::move(button)});
+    }
 
     m_listeners.changed = m_tools->m_events.changed.listen([this] { update(); });
 
@@ -58,6 +71,7 @@ CFloatingBar& CToolsBar::bar() {
 }
 
 void CToolsBar::update() {
-    m_pointer.setSelected(m_tools->selected() == TOOL_POINTER);
-    m_pencil.setSelected(m_tools->selected() == TOOL_PENCIL);
+    for (const auto& [tool, button] : m_buttons) {
+        button->setSelected(m_tools->selected() == tool);
+    }
 }
