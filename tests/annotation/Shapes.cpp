@@ -1,5 +1,6 @@
 #include "annotation/DrawTarget.hpp"
 #include "annotation/shapes/Arrow.hpp"
+#include "annotation/shapes/Cover.hpp"
 #include "annotation/shapes/Ellipse.hpp"
 #include "annotation/shapes/Freehand.hpp"
 #include "annotation/shapes/Line.hpp"
@@ -148,6 +149,18 @@ TEST_F(CShapesTest, arrowsStayWithinTheirBounds) {
                 const Vector2D POS = {x + 0.5, y + 0.5};
                 EXPECT_TRUE(pixelAt(x, y)[3] == 0 || BOUNDS.containsPoint(POS)) << end.x << " " << end.y << ": " << x << " " << y;
             }
+        }
+    }
+}
+
+TEST_F(CShapesTest, cover) {
+    draw(drag<CCover>(RED, {80.4, 70.6}, {20.4, 30.6}));
+
+    // no half transparent edges
+    for (size_t y = 0; y < 100; ++y) {
+        for (size_t x = 0; x < 100; ++x) {
+            const bool COVERED = x >= 20 && x < 80 && y >= 31 && y < 71;
+            EXPECT_EQ(pixelAt(x, y), (COVERED ? CPixel{255, 0, 0, 255} : CPixel{})) << x << " " << y;
         }
     }
 }
