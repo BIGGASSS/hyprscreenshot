@@ -1,6 +1,7 @@
 #include "Notification.hpp"
 
 #include "../helpers/OS.hpp"
+#include "../i18n/Engine.hpp"
 
 #include <string_view>
 
@@ -25,12 +26,12 @@ static std::string    escapeMarkup(std::string_view str) {
 
 static std::string titleFor(const Output::SResult& result) {
     if (!result.errors.empty())
-        return "Screenshot failed";
+        return I18n::engine()->localize(I18n::TXT_KEY_NOTIF_FAILED);
 
     if (result.saved)
-        return result.copied ? "Saved & Copied!" : "Saved!";
+        return I18n::engine()->localize(result.copied ? I18n::TXT_KEY_NOTIF_SAVED_AND_COPIED : I18n::TXT_KEY_NOTIF_SAVED);
 
-    return result.written ? "Done!" : "Copied!";
+    return I18n::engine()->localize(result.written ? I18n::TXT_KEY_NOTIF_DONE : I18n::TXT_KEY_NOTIF_COPIED);
 }
 
 Output::SNotification Output::notificationFor(const SResult& result) {
@@ -49,10 +50,10 @@ Output::SNotification Output::notificationFor(const SResult& result) {
 
     // only a part of it failed
     if (!result.errors.empty() && result.copied)
-        ADD_LINE("It was copied, though");
+        ADD_LINE(I18n::engine()->localize(I18n::TXT_KEY_NOTIF_STILL_COPIED));
 
     if (result.saved)
-        ADD_LINE((result.errors.empty() ? "" : "It was saved, though: ") + result.saved->string());
+        ADD_LINE(result.errors.empty() ? result.saved->string() : I18n::engine()->localize(I18n::TXT_KEY_NOTIF_STILL_SAVED, {{"path", result.saved->string()}}));
 
     return {.title = titleFor(result), .body = body, .image = result.saved, .critical = !result.errors.empty()};
 }
