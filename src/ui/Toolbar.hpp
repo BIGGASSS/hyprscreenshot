@@ -5,7 +5,7 @@
 #include "../helpers/Memory.hpp"
 
 #include <cstdint>
-#include <string>
+#include <vector>
 
 #include <hyprutils/signal/Signal.hpp>
 
@@ -17,7 +17,7 @@ enum eToolbarAction : uint8_t {
 
 class CToolbar {
   public:
-    CToolbar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent);
+    CToolbar(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IElement> parent, const std::vector<eToolbarAction>& actions);
     ~CToolbar() = default;
 
     CFloatingBar& bar();
@@ -27,7 +27,7 @@ class CToolbar {
     } m_events;
 
   private:
-    void         addButton(std::string&& label, eToolbarAction action);
+    void         addButton(eToolbarAction action);
 
     CFloatingBar m_bar;
 };

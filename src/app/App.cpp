@@ -25,6 +25,8 @@
 using namespace Hyprtoolkit;
 using namespace Hyprutils::Math;
 
+static const std::vector<eToolbarAction> ACTIONS = {TOOLBAR_ACTION_COPY, TOOLBAR_ACTION_SAVE, TOOLBAR_ACTION_COPY_AND_SAVE};
+
 CApp::CApp(SAppOptions&& options) : m_options(std::move(options)) {
     ;
 }
@@ -79,7 +81,7 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::addOverlay(const SCapture& capture) {
-    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture));
+    const auto OVERLAY = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, ACTIONS));
 
     OVERLAY->m_events.cancelled.listenStatic([this] { quit(0); });
     OVERLAY->m_events.action.listenStatic([this](eToolbarAction action) { finish(action); });

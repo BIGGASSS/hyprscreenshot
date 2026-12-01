@@ -18,6 +18,7 @@
 #include <hyprtoolkit/element/Image.hpp>
 #include <hyprtoolkit/window/Window.hpp>
 
+#include <algorithm>
 #include <optional>
 
 #include <xkbcommon/xkbcommon-keysyms.h>
@@ -50,8 +51,9 @@ static std::optional<size_t> toolIndexFor(uint32_t key) {
     return std::nullopt;
 }
 
-COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture) :
-    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture) {
+COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures, const SCapture& capture,
+                   const std::vector<eToolbarAction>& actions) :
+    m_backend(backend), m_selection(selection), m_annotations(annotations), m_tools(tools), m_captures(captures), m_capture(capture), m_actions(actions) {
     m_window = CWindowBuilder::begin()
                    ->type(HT_WINDOW_LAYER)
                    ->appClass("hyprscreenshot")
@@ -86,7 +88,7 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
     m_window->m_rootElement->addChild(m_canvas);
 
     m_selectionView = makeUnique<CSelectionView>(backend, m_window->m_rootElement, m_capture.box);
-    m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement);
+    m_toolbar       = makeUnique<CToolbar>(backend, m_window->m_rootElement, m_actions);
 
     m_toolsBar  = makeUnique<CToolsBar>(backend, m_window->m_rootElement, m_tools);
     m_styleBar  = makeUnique<CStyleBar>(backend, m_window->m_rootElement, m_tools);
@@ -156,7 +158,7 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
                 m_events.cancelled.emit();
             break;
         case XKB_KEY_Return:
-        case XKB_KEY_KP_Enter: triggerAction(TOOLBAR_ACTION_COPY_AND_SAVE); break;
+        case XKB_KEY_KP_Enter: triggerAction(m_actions.back()); break;
         case XKB_KEY_space: m_selection->setCarried(true); break;
         case XKB_KEY_Left: onArrow({-1, 0}, SHIFT); break;
         case XKB_KEY_Right: onArrow({1, 0}, SHIFT); break;
@@ -187,7 +189,7 @@ bool COverlay::onShortcut(uint32_t key, bool shift) {
 }
 
 void COverlay::triggerAction(eToolbarAction action) {
-    if (barsVisible())
+    if (barsVisible() && std::ranges::contains(m_actions, action))
         m_events.action.emit(action);
 }
 

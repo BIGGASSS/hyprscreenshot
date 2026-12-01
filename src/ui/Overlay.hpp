@@ -35,8 +35,9 @@ class CToolsBar;
 // covers an output with what was captured of it
 class COverlay {
   public:
+    // the last action is the one for enter
     COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures,
-             const SCapture& capture);
+             const SCapture& capture, const std::vector<eToolbarAction>& actions);
     ~COverlay();
 
     COverlay(const COverlay&) = delete;
@@ -62,6 +63,8 @@ class COverlay {
 
     // with ctrl. Returns whether there is one for the key
     bool onShortcut(uint32_t key, bool shift);
+
+    // ignored if it's not one of ours
     void triggerAction(eToolbarAction action);
     void onPress(const Hyprutils::Math::Vector2D& pos);
     bool startsNewSelection(const Hyprutils::Math::Vector2D& pos) const;
@@ -88,6 +91,7 @@ class COverlay {
     SP<CTools>                      m_tools;
     SP<std::vector<SCapture>>       m_captures; // of all screens
     SCapture                        m_capture;
+    std::vector<eToolbarAction>     m_actions;
 
     SP<Hyprtoolkit::IWindow>        m_window;
     SP<Hyprtoolkit::CImageElement>  m_image;
