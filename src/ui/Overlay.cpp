@@ -111,6 +111,8 @@ void COverlay::initInput() {
     m_listeners.key = m_window->m_events.keyboardKey.listen([this](const Input::SKeyboardKeyEvent& event) {
         if (event.down)
             onKey(event);
+        else
+            m_selection->setCarried(false); // we aren't told which key it was
     });
 
     m_image->setReceivesMouse(true);
@@ -155,6 +157,7 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
             break;
         case XKB_KEY_Return:
         case XKB_KEY_KP_Enter: triggerAction(TOOLBAR_ACTION_COPY_AND_SAVE); break;
+        case XKB_KEY_space: m_selection->setCarried(true); break;
         case XKB_KEY_Left: onArrow({-1, 0}, SHIFT); break;
         case XKB_KEY_Right: onArrow({1, 0}, SHIFT); break;
         case XKB_KEY_Up: onArrow({0, -1}, SHIFT); break;
