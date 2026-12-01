@@ -1,7 +1,6 @@
 #include "Compose.hpp"
+#include "Geometry.hpp"
 
-#include <algorithm>
-#include <iterator>
 #include <memory>
 
 #include <pixman.h>
@@ -41,34 +40,25 @@ static bool draw(SPixelBuffer& canvas, SPixelBuffer& pixels, const CBox& to) {
     return true;
 }
 
-static Vector2D scaleOf(const SCapture& capture) {
-    return capture.frame->size() / capture.box.size();
-}
-
 std::expected<Output::SComposition, std::string> Output::compose(const CBox& box, const std::vector<SCapture>& captures) {
-    std::vector<SCapture> visible;
-    std::ranges::copy_if(captures, std::back_inserter(visible), [&box](const auto& c) { return !c.box.intersection(box).empty(); });
-
-    if (visible.empty())
+    const auto GEOMETRY = geometryOf(box, captures);
+    if (!GEOMETRY)
         return std::unexpected("nothing is selected");
 
-    const auto REFERENCE = *std::ranges::max_element(visible, {}, [](const auto& c) { return scaleOf(c).x; });
-
-    // relative to the reference, so that its pixels aren't resampled
-    const auto   TO_PIXELS = [&](const CBox& b, const SCapture& c) { return b.copy().translate(-c.box.pos()).scale(scaleOf(c)).round(); };
-
-    const auto   CANVAS_BOX = TO_PIXELS(box, REFERENCE);
-    const auto   SIZE       = CANVAS_BOX.size();
+    const auto   SIZE = GEOMETRY->pixels.size();
 
     SPixelBuffer canvas = {
         .size = SIZE,
         .data = std::vector<uint8_t>(sc<size_t>(SIZE.x) * sc<size_t>(SIZE.y) * BYTES_PER_PIXEL),
     };
 
-    for (const auto& c : visible) {
+    for (const auto& c : captures) {
         const auto PART = c.box.intersection(box);
-        const auto TO   = TO_PIXELS(PART, REFERENCE).translate(-CANVAS_BOX.pos());
-        const auto FROM = TO_PIXELS(PART, c);
+        if (PART.empty())
+            continue;
+
+        const auto TO   = GEOMETRY->toImage(PART);
+        const auto FROM = toPixels(PART, c.box, scaleOf(c));
 
         // a sliver that's less than half of a pixel
         if (TO.empty() || FROM.empty())
@@ -82,11 +72,9 @@ std::expected<Output::SComposition, std::string> Output::compose(const CBox& box
             return std::unexpected("couldn't draw a capture");
     }
 
-    const auto SCALE = scaleOf(REFERENCE);
-
     return SComposition{
         .image  = std::move(canvas),
-        .origin = REFERENCE.box.pos() + (CANVAS_BOX.pos() / SCALE),
-        .scale  = SCALE.x,
+        .origin = GEOMETRY->origin(),
+        .scale  = GEOMETRY->scale.x,
     };
 }
