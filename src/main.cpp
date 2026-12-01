@@ -1,3 +1,4 @@
+#include "app/App.hpp"
 #include "helpers/Logger.hpp"
 
 #include <hyprutils/cli/ArgumentParser.hpp>
@@ -34,5 +35,5 @@ int main(int argc, const char** argv) {
     if (parser.getBool("verbose").value_or(false))
         g_logger->setLogLevel(LOG_TRACE);
 
-    return 0;
+    return CApp{}.run();
 }
