@@ -55,3 +55,22 @@ TEST(Geometry, biggestScaleIsTheReference) {
     EXPECT_EQ(BOTH->origin(), Vector2D(60, 0));
     EXPECT_EQ(BOTH->toImage({100, 0, 40, 80}), CBox(50, 0, 50, 100));
 }
+
+TEST(Geometry, nudgingIsExactlyOnePixel) {
+    const std::vector<SCapture> SCREENS = {capture({0, 100, 2048, 1152}, 1.25), capture({2048, 0, 2560, 1440}, 1.5)};
+
+    for (const auto& start : std::vector<CBox>{{101, 201, 33, 45}, {2101, 201, 33, 45}, {2100.33, 200.5, 1, 1}, {2000, 300, 101, 99}}) {
+        auto       box    = start;
+        const auto BEFORE = Output::geometryOf(box, SCREENS)->pixels;
+
+        for (int i = 1; i <= 20; ++i) {
+            box = Output::geometryOf(box, SCREENS)->nudged({1, -1}, {1, -1});
+            EXPECT_EQ(Output::geometryOf(box, SCREENS)->pixels, BEFORE.copy().translate({i, -i})) << i;
+        }
+
+        for (int i = 1; i <= 20; ++i) {
+            box = Output::geometryOf(box, SCREENS)->nudged({0, 0}, {1, 0});
+            EXPECT_EQ(Output::geometryOf(box, SCREENS)->pixels.size(), BEFORE.size() + Vector2D(i, 0)) << i;
+        }
+    }
+}

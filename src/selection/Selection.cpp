@@ -139,6 +139,28 @@ void CSelection::clear() {
     m_events.changed.emit();
 }
 
+void CSelection::adjust(const CBox& box) {
+    // these are the result of scaling back and forth
+    constexpr double TOLERANCE = 0.001;
+
+    if (!m_box || wholeScreen() || m_drag.mode != DRAG_NONE)
+        return;
+
+    const auto ALLOWED = m_bounds.copy().expand(TOLERANCE);
+    const auto END     = box.extent();
+    const auto MAX     = ALLOWED.extent();
+
+    if (box.x < ALLOWED.x || box.y < ALLOWED.y || END.x > MAX.x || END.y > MAX.y)
+        return;
+
+    if (box.w < MIN_SIZE - TOLERANCE || box.h < MIN_SIZE - TOLERANCE)
+        return;
+
+    m_box = box;
+
+    m_events.changed.emit();
+}
+
 void CSelection::startResize(const Vector2D& pos, eResizeEdge edges) {
     const auto     START = m_box->pos();
     const auto     END   = m_box->extent();

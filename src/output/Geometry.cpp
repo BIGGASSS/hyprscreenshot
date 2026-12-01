@@ -15,6 +15,13 @@ CBox Output::SGeometry::toImage(const CBox& box) const {
     return toPixels(box, reference, scale).translate(-pixels.pos());
 }
 
+CBox Output::SGeometry::nudged(const Vector2D& start, const Vector2D& end) const {
+    const auto START = reference.pos() + ((pixels.pos() + start) / scale);
+    const auto END   = reference.pos() + ((pixels.extent() + end) / scale);
+
+    return {START, END - START};
+}
+
 Vector2D Output::scaleOf(const SCapture& capture) {
     return capture.frame->size() / capture.box.size();
 }

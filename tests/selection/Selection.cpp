@@ -248,3 +248,33 @@ TEST_F(CSelectionTest, clear) {
     EXPECT_FALSE(m_selection.box());
     EXPECT_FALSE(m_selection.dragging());
 }
+
+TEST_F(CSelectionTest, adjust) {
+    // nothing to adjust
+    m_selection.adjust({100, 200, 50, 50});
+    EXPECT_FALSE(m_selection.box());
+
+    drag({100, 200}, {300, 500});
+    m_selection.adjust({101.5, 200, 199, 301});
+    expectBox({101.5, 200, 199, 301});
+
+    // up to the edges of the layout
+    m_selection.adjust({0, -200, 3200, 1});
+    expectBox({0, -200, 3200, 1});
+
+    for (const auto& b : std::vector<CBox>{{-1, 0, 50, 50}, {0, -201, 50, 50}, {3151, 0, 50, 50}, {0, 1751, 50, 50}, {0, 0, 0.5, 50}, {0, 0, 50, 0}, {0, 0, -50, 50}}) {
+        m_selection.adjust(b);
+        expectBox({0, -200, 3200, 1});
+    }
+}
+
+TEST_F(CSelectionTest, adjustIsIgnoredWhenItCantBeChanged) {
+    drag({500, 500}, {500, 500});
+    m_selection.adjust({100, 200, 50, 50});
+    expectBox(LEFT_SCREEN);
+
+    m_selection.press({100, 200});
+    m_selection.move({300, 500});
+    m_selection.adjust({100, 200, 50, 50});
+    expectBox({100, 200, 200, 300});
+}

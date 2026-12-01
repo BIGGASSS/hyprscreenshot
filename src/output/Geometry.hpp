@@ -23,6 +23,9 @@ namespace Output {
 
         // from the layout to the image
         Hyprutils::Math::CBox toImage(const Hyprutils::Math::CBox& box) const;
+
+        // the box with its pixels moved, on both ends. Whole pixels, so that moving them by one is one in the image
+        Hyprutils::Math::CBox nudged(const Hyprutils::Math::Vector2D& start, const Hyprutils::Math::Vector2D& end) const;
     };
 
     Hyprutils::Math::Vector2D scaleOf(const SCapture& capture);

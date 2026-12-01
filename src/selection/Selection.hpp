@@ -40,6 +40,9 @@ class CSelection {
 
     void clear();
 
+    // ignored while dragging, on whole screens, and if it doesn't fit
+    void adjust(const Hyprutils::Math::CBox& box);
+
     struct {
         Hyprutils::Signal::CSignalT<> changed;
     } m_events;
