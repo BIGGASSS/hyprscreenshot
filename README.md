@@ -13,6 +13,7 @@ A simple screenshot utility for Wayland compositors written in hyprtoolkit
 - Capturing a region, a monitor or everything without interaction
 - Writing the image to stdout
 - Live preview of the text in the selection (OCR)
+- Changing settings for just one screenshot
 
 See `--help` for more, or the wiki.
 
