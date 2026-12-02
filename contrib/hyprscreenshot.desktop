@@ -1,9 +1,11 @@
 [Desktop Entry]
 Name=Screenshot
 Name[ja]=スクリーンショット
+Name[fr]=Capture d'écran
 Name[pl]=Zrzut ekranu
 Comment=Take a screenshot
 Comment[ja]=スクリーンショットを撮影します
+Comment[fr]=Prendre une capture d'écran
 Comment[pl]=Zrób zrzut ekranu
 Exec=hyprscreenshot
 Icon=applets-screenshooter
