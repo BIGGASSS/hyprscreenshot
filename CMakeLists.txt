@@ -24,7 +24,7 @@ set(LIBDIR ${CMAKE_INSTALL_FULL_LIBDIR})
     deps
     REQUIRED
     IMPORTED_TARGET
-    hyprtoolkit
+    hyprtoolkit>=0.8.0
     pixman-1
     libdrm
     cairo
