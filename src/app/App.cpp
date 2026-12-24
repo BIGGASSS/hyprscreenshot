@@ -4,6 +4,7 @@
 #include "../annotation/Annotations.hpp"
 #include "../annotation/BlurredScreens.hpp"
 #include "../annotation/Tools.hpp"
+#include "../capture/Hyprland.hpp"
 #include "../helpers/Logger.hpp"
 #include "../helpers/OS.hpp"
 #include "../ocr/Languages.hpp"
@@ -18,6 +19,7 @@
 #include "../ui/Overlay.hpp"
 
 #include <hyprtoolkit/core/Backend.hpp>
+#include <hyprtoolkit/core/Output.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -52,15 +54,29 @@ int CApp::run() {
     m_capturer->m_events.done.listenStatic([this](const std::vector<SCapture>& captures) { onCaptured(captures); });
 
     // not right away, it might fail right away
-    m_backend->addIdle([this] { m_capturer->start(); });
+    m_backend->addIdle([this] { startCapture(); });
 
     m_backend->enterLoop();
 
     return m_exitCode;
 }
 
+void CApp::startCapture() {
+    // A sleeping monitor is still a wl_output, but may never present a frame.
+    if (const auto REPLY = Hyprland::request("/monitors"); REPLY)
+        m_sleeping = Hyprland::sleepingMonitors(*REPLY);
+
+    const auto OUTPUTS = m_options.target.value_or(STarget{}).outputsFor(m_backend->getOutputs(), m_sleeping);
+    if (!OUTPUTS) {
+        fail(I18n::TXT_KEY_ERROR_TARGET, {{"error", OUTPUTS.error()}});
+        return;
+    }
+
+    m_capturer->start(*OUTPUTS);
+}
+
 void CApp::onCaptured(const std::vector<SCapture>& captures) {
-    if (captures.empty()) {
+    if (captures.empty() && !m_options.target) {
         fail(I18n::TXT_KEY_ERROR_NO_OUTPUTS);
         return;
     }
@@ -68,13 +84,14 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
     *m_captures   = captures;
     m_selection   = makeShared<CSelection>();
     m_annotations = makeShared<CAnnotations>();
-    m_tools       = makeShared<CTools>(makeShared<CBlurredScreens>(m_captures));
-    resetSelection();
 
     if (m_options.target) {
         finishTarget(*m_options.target);
         return;
     }
+
+    m_tools = makeShared<CTools>(makeShared<CBlurredScreens>(m_captures));
+    resetSelection();
 
     // there's nothing to do with text on stdout
     if (!m_options.stdoutFD.isValid()) {
@@ -96,13 +113,28 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
 }
 
 void CApp::finishTarget(const STarget& target) {
-    const auto BOX = target.boxFor(m_backend->getOutputs(), *m_captures);
+    const auto OUTPUTS = m_backend->getOutputs();
+    const auto BOX     = target.boxFor(OUTPUTS, *m_captures, m_sleeping);
     if (!BOX) {
         fail(I18n::TXT_KEY_ERROR_TARGET, {{"error", BOX.error()}});
         return;
     }
 
+    // A region can extend into a gap. Clip to the whole awake layout, not
+    // just the outputs we needed frames from.
+    std::vector<CBox> screens;
+    for (const auto& o : OUTPUTS) {
+        if (const auto SCREEN = o->logicalBox(); !SCREEN.empty() && !std::ranges::contains(m_sleeping, o->port()))
+            screens.emplace_back(SCREEN);
+    }
+
+    m_selection->setScreens(std::move(screens));
     m_selection->select(*BOX);
+    if (!m_selection->box()) {
+        fail(I18n::TXT_KEY_ERROR_NO_OUTPUTS);
+        return;
+    }
+
     finish(m_options.stdoutFD.isValid() ? TOOLBAR_ACTION_DONE : m_options.action);
 }
 

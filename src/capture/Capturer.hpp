@@ -8,6 +8,7 @@
 #include <hyprutils/signal/Signal.hpp>
 
 namespace Hyprtoolkit {
+    class CTimer;
     class IBackend;
     class IOutput;
     class IScreencopyFrame;
@@ -22,13 +23,13 @@ struct SCapture {
     Hyprutils::Math::CBox box;
 };
 
-// captures every output once
+// captures each requested output once
 class CCapturer {
   public:
     CCapturer(SP<Hyprtoolkit::IBackend> backend, bool cursor);
-    ~CCapturer() = default;
+    ~CCapturer();
 
-    void start();
+    void start(const std::vector<SP<Hyprtoolkit::IOutput>>& outputs);
 
     struct {
         // every output is done. The ones that failed are left out
@@ -41,6 +42,7 @@ class CCapturer {
     void                                             emitDone();
 
     SP<Hyprtoolkit::IBackend>                        m_backend;
+    ASP<Hyprtoolkit::CTimer>                         m_timeout;
     bool                                             m_cursor = false;
     std::vector<SP<Hyprtoolkit::IScreencopySession>> m_sessions;
     std::vector<SCapture>                            m_captures;

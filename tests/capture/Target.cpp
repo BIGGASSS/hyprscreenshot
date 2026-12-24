@@ -82,6 +82,26 @@ TEST_F(CTargetTest, region) {
     EXPECT_FALSE((STarget{.region = CBox{0, 0, 100, 100}}.boxFor(m_outputs, m_captures)));
 }
 
+TEST_F(CTargetTest, onlyRequestsNeededFrames) {
+    const std::vector<SP<IOutput>> FIRST  = {m_outputs.front()};
+    const std::vector<SP<IOutput>> SECOND = {m_outputs.back()};
+
+    EXPECT_EQ(STarget{}.outputsFor(m_outputs, {}), m_outputs);
+    EXPECT_EQ(STarget{}.outputsFor(m_outputs, {"DP-1"}), SECOND);
+    EXPECT_EQ(STarget{.monitor = "DP-1"}.outputsFor(m_outputs, {}), FIRST);
+    EXPECT_FALSE(STarget{.monitor = "DP-1"}.outputsFor(m_outputs, {"DP-1"}));
+    EXPECT_FALSE((STarget{.region = CBox{1900, 300, 100, 50}}.outputsFor(m_outputs, {"DP-2"})));
+    EXPECT_EQ((STarget{.region = CBox{1920, 300, 100, 50}}.outputsFor(m_outputs, {})), SECOND);
+}
+
+TEST_F(CTargetTest, sleepingOutput) {
+    m_captures.pop_back();
+    const std::vector<std::string> SLEEPING = {"DP-2"};
+
+    EXPECT_EQ(STarget{}.boxFor(m_outputs, m_captures, SLEEPING), m_captures.front().box);
+    EXPECT_FALSE(STarget{}.boxFor(m_outputs, {}, {"DP-1", "DP-2"}));
+}
+
 TEST_F(CTargetTest, failsIfAPartWasNotCaptured) {
     m_captures.pop_back();
 

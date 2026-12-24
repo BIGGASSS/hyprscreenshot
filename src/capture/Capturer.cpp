@@ -5,8 +5,10 @@
 #include <hyprtoolkit/core/Backend.hpp>
 #include <hyprtoolkit/core/Output.hpp>
 #include <hyprtoolkit/core/Screencopy.hpp>
+#include <hyprtoolkit/core/Timer.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 using namespace Hyprtoolkit;
@@ -15,8 +17,13 @@ CCapturer::CCapturer(SP<IBackend> backend, bool cursor) : m_backend(backend), m_
     ;
 }
 
-void CCapturer::start() {
-    for (const auto& o : m_backend->getOutputs()) {
+CCapturer::~CCapturer() {
+    if (m_timeout)
+        m_timeout->cancel();
+}
+
+void CCapturer::start(const std::vector<SP<IOutput>>& outputs) {
+    for (const auto& o : outputs) {
         addOutput(o);
     }
 
@@ -24,6 +31,14 @@ void CCapturer::start() {
         emitDone();
         return;
     }
+
+    // Power can change during capture. Allow time for a permission prompt, but
+    // don't wait forever for an output that stopped presenting frames.
+    m_timeout = m_backend->addTimer(std::chrono::seconds(30), [this] {
+        g_logger->log(LOG_ERR, "Timed out waiting for {} output(s)", m_sessions.size());
+        m_sessions.clear();
+        emitDone();
+    });
 
     const auto SESSIONS = m_sessions;
     for (const auto& s : SESSIONS) {
@@ -70,6 +85,9 @@ void CCapturer::finish(WP<IScreencopySession> session) {
 }
 
 void CCapturer::emitDone() {
+    if (m_timeout)
+        m_timeout->cancel();
+
     // don't keep any, outputs can't be held on to once they're removed
     auto       captures = std::exchange(m_captures, {});
     const auto OUTPUTS  = m_backend->getOutputs();

@@ -21,6 +21,11 @@ struct STarget {
     // "x,y wxh", same as slurp
     static std::expected<Hyprutils::Math::CBox, std::string> parseRegion(std::string_view str);
 
+    // Only request frames from awake outputs that are part of the target.
+    std::expected<std::vector<SP<Hyprtoolkit::IOutput>>, std::string> outputsFor(const std::vector<SP<Hyprtoolkit::IOutput>>& outputs,
+                                                                                 const std::vector<std::string>&              sleeping) const;
+
     // in the layout of all outputs. It's an error if any output that's a part of it wasn't captured
-    std::expected<Hyprutils::Math::CBox, std::string> boxFor(const std::vector<SP<Hyprtoolkit::IOutput>>& outputs, const std::vector<SCapture>& captures) const;
+    std::expected<Hyprutils::Math::CBox, std::string> boxFor(const std::vector<SP<Hyprtoolkit::IOutput>>& outputs, const std::vector<SCapture>& captures,
+                                                             const std::vector<std::string>& sleeping = {}) const;
 };

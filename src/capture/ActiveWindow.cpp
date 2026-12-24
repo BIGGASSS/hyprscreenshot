@@ -1,25 +1,13 @@
 #include "ActiveWindow.hpp"
+#include "Hyprland.hpp"
 
 #include "../helpers/Memory.hpp"
-#include "../helpers/OS.hpp"
 
 #include <array>
-#include <cerrno>
 #include <charconv>
-#include <cstdint>
-#include <cstdlib>
-#include <filesystem>
 #include <optional>
-#include <span>
-
-#include <hyprutils/os/FileDescriptor.hpp>
-
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <unistd.h>
 
 using namespace Hyprutils::Math;
-using namespace Hyprutils::OS;
 
 static void skipSpaces(std::string_view& str) {
     while (!str.empty() && (str.front() == ' ' || str.front() == '\t' || str.front() == '\n' || str.front() == '\r')) {
@@ -98,61 +86,8 @@ std::expected<CBox, std::string> ActiveWindow::parseReply(std::string_view reply
     return CBox{sc<double>(X), sc<double>(Y), sc<double>(W), sc<double>(H)};
 }
 
-static std::expected<std::filesystem::path, std::string> socketPath() {
-    const auto SIGNATURE = std::getenv("HYPRLAND_INSTANCE_SIGNATURE");
-    if (!SIGNATURE || !*SIGNATURE)
-        return std::unexpected("this only works on Hyprland, $HYPRLAND_INSTANCE_SIGNATURE is not set");
-
-    const auto RUNTIME = std::getenv("XDG_RUNTIME_DIR");
-    if (!RUNTIME || !*RUNTIME)
-        return std::unexpected("$XDG_RUNTIME_DIR is not set");
-
-    return std::filesystem::path{RUNTIME} / "hypr" / SIGNATURE / ".socket.sock";
-}
-
-static std::expected<std::string, std::string> request(const std::filesystem::path& path, std::string_view what) {
-    sockaddr_un addr = {.sun_family = AF_UNIX};
-    if (path.native().size() >= sizeof(addr.sun_path))
-        return std::unexpected("the path of Hyprland's socket is too long");
-
-    path.native().copy(addr.sun_path, path.native().size());
-
-    CFileDescriptor fd{socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0)};
-    if (!fd.isValid())
-        return OS::lastError("couldn't create a socket");
-
-    if (connect(fd.get(), rc<sockaddr*>(&addr), sizeof(addr)) < 0)
-        return OS::lastError("couldn't connect to Hyprland");
-
-    if (const auto WRITTEN = OS::writeAll(fd.get(), {rc<const uint8_t*>(what.data()), what.size()}); !WRITTEN)
-        return std::unexpected(WRITTEN.error());
-
-    std::string            reply;
-    std::array<char, 4096> buf = {};
-    while (true) {
-        const auto LEN = read(fd.get(), buf.data(), buf.size());
-
-        if (LEN < 0 && errno == EINTR)
-            continue;
-
-        if (LEN < 0)
-            return OS::lastError("couldn't read Hyprland's reply");
-
-        if (LEN == 0)
-            break;
-
-        reply.append(buf.data(), sc<size_t>(LEN));
-    }
-
-    return reply;
-}
-
 std::expected<CBox, std::string> ActiveWindow::query() {
-    const auto PATH = socketPath();
-    if (!PATH)
-        return std::unexpected(PATH.error());
-
-    const auto REPLY = request(*PATH, "j/activewindow");
+    const auto REPLY = Hyprland::request("j/activewindow");
     if (!REPLY)
         return std::unexpected(REPLY.error());
 

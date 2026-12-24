@@ -39,8 +39,8 @@ std::expected<CBox, std::string> STarget::parseRegion(std::string_view str) {
     return CBox{sc<double>(X), sc<double>(Y), sc<double>(W), sc<double>(H)};
 }
 
-std::expected<CBox, std::string> STarget::boxFor(const std::vector<SP<IOutput>>& outputs, const std::vector<SCapture>& captures) const {
-    std::vector<CBox> boxes;
+std::expected<std::vector<SP<IOutput>>, std::string> STarget::outputsFor(const std::vector<SP<IOutput>>& outputs, const std::vector<std::string>& sleeping) const {
+    std::vector<SP<IOutput>> selected;
 
     for (const auto& o : outputs) {
         if (monitor && o->port() != *monitor)
@@ -49,6 +49,27 @@ std::expected<CBox, std::string> STarget::boxFor(const std::vector<SP<IOutput>>&
         if (region && o->logicalBox().intersection(*region).empty())
             continue;
 
+        // --all covers awake outputs. Never silently crop an explicit target.
+        if (std::ranges::contains(sleeping, o->port())) {
+            if (monitor || region)
+                return std::unexpected(std::format("{} is powered off", o->port()));
+
+            continue;
+        }
+
+        selected.emplace_back(o);
+    }
+
+    return selected;
+}
+
+std::expected<CBox, std::string> STarget::boxFor(const std::vector<SP<IOutput>>& outputs, const std::vector<SCapture>& captures, const std::vector<std::string>& sleeping) const {
+    const auto SELECTED = outputsFor(outputs, sleeping);
+    if (!SELECTED)
+        return std::unexpected(SELECTED.error());
+
+    std::vector<CBox> boxes;
+    for (const auto& o : *SELECTED) {
         const auto CAPTURE = std::ranges::find(captures, o, &SCapture::output);
         if (CAPTURE == captures.end())
             return std::unexpected(std::format("couldn't capture {}", o->port()));

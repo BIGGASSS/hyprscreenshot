@@ -70,6 +70,7 @@ class CApp {
     int run();
 
   private:
+    void                      startCapture();
     void                      onCaptured(const std::vector<SCapture>& captures);
     void                      finishTarget(const STarget& target);
     void                      addOverlay(const SCapture& capture);
@@ -87,6 +88,7 @@ class CApp {
 
     SP<Hyprtoolkit::IBackend> m_backend;
     UP<CCapturer>             m_capturer;
+    std::vector<std::string>  m_sleeping;
     SP<CSelection>            m_selection;
     SP<CAnnotations>          m_annotations;
     SP<CTools>                m_tools;
