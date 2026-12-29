@@ -38,7 +38,7 @@ TEST(I18n, variablesAreReplaced) {
 TEST(I18n, locales) {
     EXPECT_EQ(CEngine{"pl"}.localize(TXT_KEY_TOOLBAR_COPY), "Kopiuj");
 
-    for (const auto& locale : {"de_DE", "C", ""}) {
+    for (const auto& locale : {"xx_XX", "C", ""}) {
         EXPECT_EQ(CEngine{locale}.localize(TXT_KEY_TOOLBAR_COPY), "Copy") << locale;
     }
 
