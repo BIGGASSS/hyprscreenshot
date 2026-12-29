@@ -4,21 +4,30 @@
 
 #include <algorithm>
 
+#include <hyprgraphics/image/PixelBuffer.hpp>
 #include <hyprtoolkit/core/Screencopy.hpp>
 
 using namespace Hyprtoolkit;
+using namespace Hyprutils::Math;
 
-constexpr int  BYTES_PER_PIXEL = 4;
+constexpr int         BYTES_PER_PIXEL = 4;
 
-Output::CCairo Output::cairoFor(SPixelBuffer& buffer) {
-    const int  WIDTH   = buffer.size.x;
-    const auto SURFACE = cairo_image_surface_create_for_data(buffer.data.data(), CAIRO_FORMAT_ARGB32, WIDTH, sc<int>(buffer.size.y), WIDTH * BYTES_PER_PIXEL);
+static Output::CCairo cairoForData(uint8_t* data, const Vector2D& size, int stride) {
+    const auto SURFACE = cairo_image_surface_create_for_data(data, CAIRO_FORMAT_ARGB32, sc<int>(size.x), sc<int>(size.y), stride);
     const auto CAIRO   = cairo_create(SURFACE);
 
     // the context keeps it
     cairo_surface_destroy(SURFACE);
 
     return {CAIRO, &cairo_destroy};
+}
+
+Output::CCairo Output::cairoFor(SPixelBuffer& buffer) {
+    return cairoForData(buffer.data.data(), buffer.size, sc<int>(buffer.size.x) * BYTES_PER_PIXEL);
+}
+
+Output::CCairo Output::cairoFor(Hyprgraphics::CPixelBuffer& buffer) {
+    return cairoForData(buffer.data().data(), buffer.size(), sc<int>(buffer.stride()));
 }
 
 void Output::unpremultiply(SPixelBuffer& buffer) {

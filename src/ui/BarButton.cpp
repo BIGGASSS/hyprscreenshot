@@ -1,4 +1,5 @@
 #include "BarButton.hpp"
+#include "Canvas.hpp"
 
 #include <hyprtoolkit/core/Backend.hpp>
 #include <hyprtoolkit/element/Canvas.hpp>
@@ -37,10 +38,11 @@ CBarButton::CBarButton(SP<IBackend> backend, DrawFn&& draw, std::function<void()
                        ->commence();
 
     auto canvas = CCanvasBuilder::begin()
-                      ->draw([draw = std::move(draw)](cairo_t* cairo, const CBox& region) {
+                      ->draw([draw = std::move(draw)](Hyprgraphics::CPixelBuffer& buffer, const SCanvasDrawDetails& details) {
                           constexpr double CONTENT = SIZE - (MARGIN * 2);
-                          cairo_scale(cairo, CONTENT, CONTENT);
-                          draw(cairo);
+                          const auto       CAIRO   = UI::cairoForCanvas(buffer, details);
+                          cairo_scale(CAIRO.get(), CONTENT, CONTENT);
+                          draw(CAIRO.get());
                       })
                       ->commence();
 

@@ -7,6 +7,74 @@ constexpr const char* FALLBACK_LOCALE = "en_US";
 I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.setFallbackLocale(FALLBACK_LOCALE);
 
+    // de_CH (Swiss German)
+    m_engine.registerEntry("de_CH", TXT_KEY_TOOLBAR_COPY, "Kopiere");
+    m_engine.registerEntry("de_CH", TXT_KEY_TOOLBAR_SAVE, "Spichere");
+    m_engine.registerEntry("de_CH", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Kopiere ond spichere");
+    m_engine.registerEntry("de_CH", TXT_KEY_TOOLBAR_DONE, "Fertig");
+
+    m_engine.registerEntry("de_CH", TXT_KEY_OCR_NO_TEXT, "Kei text gfonde");
+
+    m_engine.registerEntry("de_CH", TXT_KEY_SETTINGS_ROUNDING, "Abgrondeti Egge");
+    m_engine.registerEntry("de_CH", TXT_KEY_SETTINGS_SHADOW, "Schatte");
+    m_engine.registerEntry("de_CH", TXT_KEY_SETTINGS_NOTIFY, "Benochrichtigung");
+    m_engine.registerEntry("de_CH", TXT_KEY_SETTINGS_OCR, "Texterkönnig");
+    m_engine.registerEntry("de_CH", TXT_KEY_SETTINGS_NO_LANGUAGES, "Kei sproche installiert");
+
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Gspicheret & kopiert!");
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_SAVED, "Gspicheret!");
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_COPIED, "Kopiert!");
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_DONE, "Fertig!");
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_FAILED, "Screenshot fählgschlage");
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_STILL_COPIED, "Es esch aber kopiert worde");
+    m_engine.registerEntry("de_CH", TXT_KEY_NOTIF_STILL_SAVED, "Es esch aber gspicheret worde: {path}");
+
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_BACKEND, "S backend hed ned chönne erstellt wärde");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_NO_OUTPUTS, "Kei output hed chönne uufgno wärde");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_LAYER, "En layer hed ned chönne göffnet wärde. Onderstötzt din Compositor layer-shell?");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_TARGET, "Screenshot hed ned chönne gmacht wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_COMPOSE, "Beld hed ned chönne gmacht wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_ENCODE, "Beld hed ned chönne kodiert wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_COPY, "Beld hed ned chönne kopiert wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_COPY_TEXT, "Text hed ned chönne kopiert wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_SAVE, "Beld hed ned chönne gspicheret wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_STDOUT, "Beld hed ned chönne i stdout gscherbe wärde: {error}");
+    m_engine.registerEntry("de_CH", TXT_KEY_ERROR_OCR, "Text hed ned chönne erkönnt wärde: {error}");
+
+    // de_DE (German)
+    m_engine.registerEntry("de_DE", TXT_KEY_TOOLBAR_COPY, "Kopieren");
+    m_engine.registerEntry("de_DE", TXT_KEY_TOOLBAR_SAVE, "Speichern");
+    m_engine.registerEntry("de_DE", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Kopieren & Speichern");
+    m_engine.registerEntry("de_DE", TXT_KEY_TOOLBAR_DONE, "Fertig");
+
+    m_engine.registerEntry("de_DE", TXT_KEY_OCR_NO_TEXT, "Kein Text gefunden");
+
+    m_engine.registerEntry("de_DE", TXT_KEY_SETTINGS_ROUNDING, "Abgerundete Ecken");
+    m_engine.registerEntry("de_DE", TXT_KEY_SETTINGS_SHADOW, "Schatten");
+    m_engine.registerEntry("de_DE", TXT_KEY_SETTINGS_NOTIFY, "Benachrichtigen");
+    m_engine.registerEntry("de_DE", TXT_KEY_SETTINGS_OCR, "Texterkennung");
+    m_engine.registerEntry("de_DE", TXT_KEY_SETTINGS_NO_LANGUAGES, "Keine Sprachen installiert");
+
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Gespeichert & Kopiert!");
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_SAVED, "Gespeichert!");
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_COPIED, "Kopiert!");
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_DONE, "Fertig!");
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_FAILED, "Aufnahme fehlgeschlagen");
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_STILL_COPIED, "Es wurde aber kopiert");
+    m_engine.registerEntry("de_DE", TXT_KEY_NOTIF_STILL_SAVED, "Es wurde aber gespeichert: {path}");
+
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_BACKEND, "Backend konnte nicht erstellt werden");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_NO_OUTPUTS, "Kein Bildschirm konnte aufgenommen werden");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_LAYER, "Layer konnte nicht geöffnet werden. Unterstützt dein Compositor layer-shell?");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_TARGET, "Aufnahme fehlgeschlagen: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_COMPOSE, "Bild konnte nicht erstellt werden: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_ENCODE, "Bild konnte nicht kodiert werden: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_COPY, "Bild konnte nicht kopiert werden: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_COPY_TEXT, "Text konnte nicht kopiert werden: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_SAVE, "Bild konnte nicht gespeichert werden: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_STDOUT, "Bild konnte nicht in den stdout geschrieben werden: {error}");
+    m_engine.registerEntry("de_DE", TXT_KEY_ERROR_OCR, "Text konnte nicht erkannt werden: {error}");
+
     // en_US (English)
     m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_COPY, "Copy");
     m_engine.registerEntry("en_US", TXT_KEY_TOOLBAR_SAVE, "Save");
@@ -74,6 +142,40 @@ I18n::CEngine::CEngine(const std::string& locale) : m_locale(locale) {
     m_engine.registerEntry("fr_FR", TXT_KEY_ERROR_SAVE, "Impossible d'enregistrer l'image : {error}");
     m_engine.registerEntry("fr_FR", TXT_KEY_ERROR_STDOUT, "Impossible d'écrire l'image sur la sortie standard : {error}");
     m_engine.registerEntry("fr_FR", TXT_KEY_ERROR_OCR, "Impossible de reconnaître le texte : {error}");
+
+    // it_IT (Italian)
+    m_engine.registerEntry("it_IT", TXT_KEY_TOOLBAR_COPY, "Copia");
+    m_engine.registerEntry("it_IT", TXT_KEY_TOOLBAR_SAVE, "Salva");
+    m_engine.registerEntry("it_IT", TXT_KEY_TOOLBAR_COPY_AND_SAVE, "Copia e Salva");
+    m_engine.registerEntry("it_IT", TXT_KEY_TOOLBAR_DONE, "Fatto");
+
+    m_engine.registerEntry("it_IT", TXT_KEY_OCR_NO_TEXT, "Nessun testo trovato");
+
+    m_engine.registerEntry("it_IT", TXT_KEY_SETTINGS_ROUNDING, "Angoli arrotondati");
+    m_engine.registerEntry("it_IT", TXT_KEY_SETTINGS_SHADOW, "Ombra");
+    m_engine.registerEntry("it_IT", TXT_KEY_SETTINGS_NOTIFY, "Notifica");
+    m_engine.registerEntry("it_IT", TXT_KEY_SETTINGS_OCR, "Riconoscimento del testo");
+    m_engine.registerEntry("it_IT", TXT_KEY_SETTINGS_NO_LANGUAGES, "Nessuna lingua installata");
+
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_SAVED_AND_COPIED, "Salvato & Copiato!");
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_SAVED, "Salvato!");
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_COPIED, "Copiato!");
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_DONE, "Fatto!");
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_FAILED, "Cattura fallita");
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_STILL_COPIED, "Tuttavia, è stato copiato");
+    m_engine.registerEntry("it_IT", TXT_KEY_NOTIF_STILL_SAVED, "Tuttavia, è stato salvato: {path}");
+
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_BACKEND, "Impossibile creare il backend");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_NO_OUTPUTS, "Impossibile catturare alcuno schermo");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_LAYER, "Impossibile aprire il layer. Il tuo compositor supporta layer-shell?");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_TARGET, "Impossibile catturare: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_COMPOSE, "Impossibile creare l'immagine: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_ENCODE, "Impossibile codificare l'immagine: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_COPY, "Impossibile copiare l'immagine: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_COPY_TEXT, "Impossibile copiare il testo: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_SAVE, "Impossibile salvare l'immagine: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_STDOUT, "Impossibile scrivere l'immagine in stdout: {error}");
+    m_engine.registerEntry("it_IT", TXT_KEY_ERROR_OCR, "Impossibile riconoscere il testo: {error}");
 
     // ja_JP (Japanese)
     m_engine.registerEntry("ja_JP", TXT_KEY_TOOLBAR_COPY, "コピー");

@@ -1,4 +1,5 @@
 #include "Overlay.hpp"
+#include "Canvas.hpp"
 #include "OCRBox.hpp"
 #include "StyleBar.hpp"
 #include "SelectionView.hpp"
@@ -81,9 +82,11 @@ COverlay::COverlay(SP<IBackend> backend, SP<CSelection> selection, SP<CAnnotatio
                   ->commence();
 
     m_canvas = CCanvasBuilder::begin()
-                   ->draw([annotations, screen = m_capture.box](cairo_t* cairo, const CBox& region) {
-                       cairo_translate(cairo, -screen.x, -screen.y);
-                       annotations->draw({.cairo = cairo, .region = region.copy().translate(screen.pos()), .channels = CHANNELS_BGRA});
+                   ->draw([annotations, screen = m_capture.box](Hyprgraphics::CPixelBuffer& buffer, const SCanvasDrawDetails& details) {
+                       const auto CAIRO  = UI::cairoForCanvas(buffer, details);
+                       const auto REGION = details.region.copy().scale(1.F / details.scale).translate(screen.pos());
+                       cairo_translate(CAIRO.get(), -screen.x, -screen.y);
+                       annotations->draw({.cairo = CAIRO.get(), .region = REGION, .channels = CHANNELS_BGRA});
                    })
                    ->commence();
 
